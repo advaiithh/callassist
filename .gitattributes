@@ -1,0 +1,14 @@
+# Normalise line endings: LF in the repository and in every checkout, so
+# Windows and Linux CI see identical files.
+* text=auto eol=lf
+
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.wav   binary
+*.pdf   binary
+*.woff2 binary

@@ -1,0 +1,119 @@
+# CallAssist AI developer commands. Run `make help` for the list.
+#
+# Works with GNU make on Linux/macOS (sh) and Windows (cmd.exe). Every recipe
+# line is a single `cd <dir> && <command>` so it means the same thing in both.
+# Python tools always run as `python -m <tool>`: on Windows with Smart App
+# Control, the venv's *.exe launchers are blocked (see docs/DECISIONS.md, D-004).
+
+ifeq ($(OS),Windows_NT)
+SHELL := cmd.exe
+PYTHON_BOOT ?= py -3.12
+VENV_PY := .venv\Scripts\python.exe
+COPY_IF_MISSING = if not exist $(2) copy $(1) $(2) >NUL
+else
+PYTHON_BOOT ?= python3.12
+VENV_PY := .venv/bin/python
+COPY_IF_MISSING = [ -f $(2) ] || cp $(1) $(2)
+endif
+
+SMOKE_URL ?= http://127.0.0.1:8000
+
+.DEFAULT_GOAL := help
+.PHONY: help setup setup-backend setup-frontend setup-browsers hooks \
+        dev dev-backend dev-frontend \
+        test test-backend test-frontend test-e2e \
+        lint lint-backend lint-frontend format check lock smoke eval deploy
+
+# $(info) prints without a shell, so the layout is identical on every OS.
+empty :=
+help:
+	$(info Usage: make <target>)
+	$(info $(empty))
+	$(info $(empty)  setup    install everything: backend venv, npm packages, Chromium, git hooks)
+	$(info $(empty)  dev      run Django on :8000 and Vite on :5173 together)
+	$(info $(empty)  test     backend tests + coverage, frontend unit tests, Playwright e2e)
+	$(info $(empty)  lint     ruff, ruff format, mypy, ESLint, Prettier, tsc)
+	$(info $(empty)  format   auto-fix formatting in backend and frontend)
+	$(info $(empty)  check    lint, then test)
+	$(info $(empty)  smoke    health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
+	$(info $(empty)  lock     re-pin backend dependencies with pip-tools)
+	$(info $(empty)  eval     evaluation harness (Phase 11))
+	$(info $(empty)  deploy   deployment (Phase 12))
+	@exit 0
+
+# --------------------------------------------------------------------- setup
+setup: setup-backend setup-frontend setup-browsers hooks
+
+setup-backend:
+	cd backend && $(PYTHON_BOOT) -m venv .venv
+	cd backend && $(VENV_PY) -m pip install --quiet --upgrade pip
+	cd backend && $(VENV_PY) -m pip install --quiet -r requirements.txt -r requirements-dev.txt
+	$(call COPY_IF_MISSING,.env.example,.env)
+
+setup-frontend:
+	cd frontend && npm ci --no-fund --no-audit
+
+setup-browsers:
+	cd frontend && npx playwright install chromium
+
+hooks:
+	cd backend && $(VENV_PY) -m pre_commit install
+
+# --------------------------------------------------------------------- dev
+dev:
+	$(MAKE) --no-print-directory -j 2 dev-backend dev-frontend
+
+dev-backend: export DJANGO_DEBUG ?= 1
+dev-backend:
+	cd backend && $(VENV_PY) manage.py runserver 127.0.0.1:8000
+
+dev-frontend:
+	cd frontend && npm run dev
+
+# --------------------------------------------------------------------- test
+test: test-backend test-frontend test-e2e
+
+test-backend:
+	cd backend && $(VENV_PY) -m pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
+
+test-frontend:
+	cd frontend && npm run test
+
+test-e2e:
+	cd frontend && npm run test:e2e
+
+# --------------------------------------------------------------------- lint
+lint: lint-backend lint-frontend
+
+lint-backend:
+	cd backend && $(VENV_PY) -m ruff check .
+	cd backend && $(VENV_PY) -m ruff format --check .
+	cd backend && $(VENV_PY) -m mypy .
+
+lint-frontend:
+	cd frontend && npm run lint
+	cd frontend && npm run format:check
+	cd frontend && npm run typecheck
+
+format:
+	cd backend && $(VENV_PY) -m ruff check --fix-only .
+	cd backend && $(VENV_PY) -m ruff format .
+	cd frontend && npm run format
+
+check: lint test
+
+# --------------------------------------------------------------------- tools
+lock:
+	cd backend && $(VENV_PY) -m piptools compile --quiet --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in
+	cd backend && $(VENV_PY) -m piptools compile --quiet --strip-extras --no-emit-index-url --output-file requirements-dev.txt requirements-dev.in
+
+smoke:
+	cd backend && $(VENV_PY) -m scripts.smoke $(SMOKE_URL)
+
+eval:
+	@echo make eval: the evaluation harness arrives in Phase 11.
+	@exit 1
+
+deploy:
+	@echo make deploy: deployment arrives in Phase 12.
+	@exit 1

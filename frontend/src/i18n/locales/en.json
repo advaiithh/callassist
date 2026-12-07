@@ -1,0 +1,19 @@
+{
+  "app": {
+    "name": "CallAssist AI",
+    "tagline": "Speak your problem in your own language. Get a correctly drafted grievance or RTI application, and never miss a deadline."
+  },
+  "home": {
+    "statusHeading": "System status",
+    "backendChecking": "Backend: checking…",
+    "backendStatus": "Backend: {{status}}",
+    "backendUnreachable": "Backend: not reachable right now",
+    "aiMode": "AI mode: {{mode}}",
+    "version": "Version: {{version}}",
+    "retry": "Try again",
+    "earlyBuild": "This is an early build. Voice drafting, deadline tracking and appeals arrive in the next phases."
+  },
+  "footer": {
+    "disclaimer": "CallAssist AI is a drafting aid, not legal advice. Always check the authority and the dates before you file."
+  }
+}

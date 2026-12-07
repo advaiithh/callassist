@@ -1,0 +1,55 @@
+# Git hooks. Installed by `make setup` (or `make hooks`).
+# Run on every file: backend/.venv python -m pre_commit run --all-files
+# mypy and the tests are not hooks (too slow per commit); `make check` and CI run them.
+#
+# The pre-commit-hooks entries run as `python -m ...` instead of their generated
+# *.exe launchers, which Windows Smart App Control blocks (docs/DECISIONS.md, D-004).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        entry: python -m pre_commit_hooks.trailing_whitespace_fixer
+      - id: end-of-file-fixer
+        entry: python -m pre_commit_hooks.end_of_file_fixer
+      - id: mixed-line-ending
+        entry: python -m pre_commit_hooks.mixed_line_ending
+        args: [--fix=lf]
+      - id: check-yaml
+        entry: python -m pre_commit_hooks.check_yaml
+      - id: check-json
+        entry: python -m pre_commit_hooks.check_json
+      - id: check-toml
+        entry: python -m pre_commit_hooks.check_toml
+      - id: check-merge-conflict
+        entry: python -m pre_commit_hooks.check_merge_conflict
+      - id: check-added-large-files
+        entry: python -m pre_commit_hooks.check_added_large_files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+        entry: python -m pre_commit_hooks.detect_private_key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Keep in step with ruff in backend/requirements-dev.txt.
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint (frontend)
+        entry: npm --prefix frontend run lint
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js)$
+        pass_filenames: false
+      - id: prettier
+        name: prettier (frontend)
+        entry: npm --prefix frontend run format:check
+        language: system
+        files: ^frontend/
+        pass_filenames: false

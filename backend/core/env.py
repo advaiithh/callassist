@@ -1,0 +1,75 @@
+"""Typed helpers for reading configuration from environment variables.
+
+Settings are read once, at startup. Every helper fails fast with
+``ImproperlyConfigured`` and a message naming the variable, so a bad deploy
+stops at boot instead of misbehaving at request time.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Sequence
+
+from django.core.exceptions import ImproperlyConfigured
+
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+_FALSE_VALUES = frozenset({"0", "false", "no", "off"})
+
+#: Values of DJANGO_SECRET_KEY that mean "not configured".
+PLACEHOLDER_SECRET_KEYS = frozenset({"", "change-me"})
+
+#: Signing key used only when DEBUG is on and no real key is configured.
+DEV_SECRET_KEY = "django-insecure-local-development-only"  # noqa: S105 - deliberate dev-only key
+
+
+def env_str(name: str, default: str = "") -> str:
+    """Return the variable with surrounding whitespace removed, or ``default``."""
+    return os.environ.get(name, default).strip()
+
+
+def env_bool(name: str, *, default: bool) -> bool:
+    """Parse ``1/0``, ``true/false``, ``yes/no`` or ``on/off`` (any case).
+
+    Unset or blank values return ``default``; anything else is a configuration error.
+    """
+    raw = os.environ.get(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in _TRUE_VALUES:
+        return True
+    if raw in _FALSE_VALUES:
+        return False
+    msg = f"{name} must be one of 1/0, true/false, yes/no or on/off (got {raw!r})."
+    raise ImproperlyConfigured(msg)
+
+
+def env_list(name: str, default: Sequence[str] = ()) -> list[str]:
+    """Parse a comma-separated list, trimming items and dropping empty ones.
+
+    An unset variable returns a copy of ``default``; a variable set to an empty
+    string returns an empty list (an explicit "none").
+    """
+    raw = os.environ.get(name)
+    if raw is None:
+        return list(default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def env_choice(name: str, choices: Sequence[str], *, default: str) -> str:
+    """Return the lower-cased value if it is one of ``choices``; blank means ``default``."""
+    value = env_str(name).lower() or default
+    if value not in choices:
+        allowed = ", ".join(choices)
+        msg = f"{name} must be one of: {allowed} (got {value!r})."
+        raise ImproperlyConfigured(msg)
+    return value
+
+
+def resolve_secret_key(raw: str, *, debug: bool) -> str:
+    """Return the signing key, refusing placeholder values outside DEBUG."""
+    if raw not in PLACEHOLDER_SECRET_KEYS:
+        return raw
+    if debug:
+        return DEV_SECRET_KEY
+    msg = "DJANGO_SECRET_KEY must be set to a long random value when DJANGO_DEBUG is off."
+    raise ImproperlyConfigured(msg)

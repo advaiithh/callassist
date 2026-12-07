@@ -1,0 +1,18 @@
+# Development and test tools (top level). Pinned versions live in requirements-dev.txt.
+# Constrained by the runtime lock so both files always agree.
+# Regenerate with: make lock
+-c requirements.txt
+
+pytest
+pytest-django
+pytest-cov
+ruff
+pre-commit
+pip-tools
+
+# Type checking. mypy is held below 1.19 on purpose: 1.19+ needs the compiled
+# `librt` extension, which Windows Smart App Control blocks (see DECISIONS.md, D-004).
+# django-stubs 5.2.x and drf-stubs 3.16.x are the lines that target Django 5.2 LTS.
+mypy>=1.18,<1.19
+django-stubs[compatible-mypy]>=5.2,<6
+djangorestframework-stubs[compatible-mypy]>=3.16,<3.17

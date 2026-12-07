@@ -1,0 +1,90 @@
+[project]
+name = "callassist-backend"
+version = "0.0.0"
+description = "CallAssist AI REST API: voice-first RTI and grievance drafting."
+readme = "../README.md"
+requires-python = ">=3.12,<3.13"
+# Dependencies are declared in requirements.in / requirements-dev.in and pinned with
+# pip-tools into requirements.txt / requirements-dev.txt (`make lock`).
+
+# ---------------------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "N",       # pep8-naming
+    "UP",      # pyupgrade
+    "B",       # bugbear
+    "S",       # bandit (security)
+    "BLE",     # no blind `except Exception`
+    "C4",      # comprehensions
+    "DTZ",     # no naive datetimes (deadlines depend on this)
+    "DJ",      # django
+    "PT",      # pytest style
+    "RET",     # return statements
+    "SIM",     # simplify
+    "ARG",     # unused arguments
+    "PTH",     # pathlib over os.path
+    "PL",      # pylint
+    "RUF",     # ruff-specific
+    "T20",     # no print debugging
+    "ERA",     # no commented-out code
+    "TD",      # TODOs need an issue link
+]
+ignore = [
+    "TD002",   # TODO author: the issue link (TD003) is what we require
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+"scripts/**" = ["T201"]
+"core/settings_test.py" = ["F401", "F403"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "accounts", "ai", "cases", "conversation", "core", "legal", "notifications", "scripts",
+    "tests",
+]
+
+# ---------------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+exclude = ['(^|/)\.venv/']
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "core.settings_test"
+
+# ---------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings_test"
+django_find_project = false
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+# ---------------------------------------------------------------------------- coverage
+[tool.coverage.run]
+branch = true
+# Add each package here once it contains code.
+source = ["core", "scripts"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "@overload",
+]
