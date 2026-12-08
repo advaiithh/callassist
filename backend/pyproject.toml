@@ -92,7 +92,7 @@ filterwarnings = [
 [tool.coverage.run]
 branch = true
 # Add each package here once it contains code.
-source = ["accounts", "cases", "core", "legal", "scripts"]
+source = ["accounts", "ai", "cases", "core", "legal", "scripts"]
 
 [tool.coverage.report]
 fail_under = 85

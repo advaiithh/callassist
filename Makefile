@@ -28,7 +28,7 @@ PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-repor
 .PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers hooks \
         dev dev-backend dev-frontend \
         test test-backend test-backend-fast test-rules test-frontend test-e2e \
-        lint lint-backend lint-frontend lint-firebase format check lock smoke samples eval deploy
+        lint lint-backend lint-frontend lint-firebase format check lock smoke smoke-health samples eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
@@ -44,7 +44,8 @@ help:
 	$(info $(empty)  lint               ruff, ruff format, mypy, ESLint, Prettier, tsc)
 	$(info $(empty)  format             auto-fix formatting everywhere)
 	$(info $(empty)  check              lint, then test)
-	$(info $(empty)  smoke              health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
+	$(info $(empty)  smoke              live AI smoke test: one Hindi + one Tamil extraction (needs keys))
+	$(info $(empty)  smoke-health       health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
 	$(info $(empty)  lock               re-pin backend dependencies with pip-tools)
 	$(info $(empty)  samples            render every legal template to docs/samples/ for review)
 	$(info $(empty)  eval               evaluation harness (Phase 11))
@@ -132,6 +133,9 @@ lock:
 	cd backend && $(VENV_PY) -m piptools compile --quiet --strip-extras --no-emit-index-url --output-file requirements-dev.txt requirements-dev.in
 
 smoke:
+	cd backend && $(VENV_PY) -m scripts.smoke_ai
+
+smoke-health:
 	cd backend && $(VENV_PY) -m scripts.smoke $(SMOKE_URL)
 
 samples:

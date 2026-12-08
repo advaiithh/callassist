@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from google.cloud import firestore
 
 #: Every sub-collection under ``users/{uid}``; ``delete_user`` empties all of them.
-USER_COLLECTIONS = ("cases", "personal", "consents")
+USER_COLLECTIONS = ("cases", "personal", "consents", "usage")
 _DELETE_BATCH_SIZE = 400
 
 

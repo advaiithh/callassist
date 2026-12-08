@@ -9,6 +9,10 @@ gunicorn>=23.0
 # Data and auth (Phase 1)
 firebase-admin>=6.5
 pydantic>=2.8
+# AI providers (Phase 3): Gemini SDK; Groq is called over its OpenAI-compatible HTTP API.
+google-genai>=1.0
+httpx>=0.27
+
 # Held at 1.76: newer grpcio wheels are blocked by Windows Smart App Control
 # (docs/DECISIONS.md, D-004). grpcio-status must match grpcio's minor version.
 grpcio>=1.76,<1.77

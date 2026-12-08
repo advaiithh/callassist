@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from accounts.consent import CURRENT_NOTICE_VERSION, ConsentIn
 from accounts.personal import PersonalDetails
+from ai.usage import get_usage_store
 from cases.repository import get_repository
 from core.api import current_uid, parse_body
 
@@ -39,8 +40,10 @@ class MeView(APIView):
     """``DELETE /api/me/`` erases everything stored for the user."""
 
     def delete(self, request: Request) -> Response:
-        """Delete cases, personal details and consents."""
-        get_repository().delete_user(current_uid(request))
+        """Delete cases, personal details, consents and AI usage counts."""
+        uid = current_uid(request)
+        get_repository().delete_user(uid)
+        get_usage_store().delete_user(uid)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

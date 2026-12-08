@@ -18,6 +18,7 @@ from core.env import (
     ensure_safe_for_production,
     env_bool,
     env_choice,
+    env_int,
     env_list,
     env_str,
     resolve_secret_key,
@@ -65,6 +66,23 @@ USE_TZ = True
 AI_MODES = ("fake", "live")
 #: ``fake`` serves deterministic fixtures and needs no keys; ``live`` calls Gemini/Groq.
 AI_MODE = env_choice("AI_MODE", AI_MODES, default="fake")
+
+# Model IDs are configuration, never code: they change often (BUILD_PROMPT rule 7).
+GEMINI_API_KEY = env_str("GEMINI_API_KEY")
+GEMINI_MODEL = env_str("GEMINI_MODEL")
+GEMINI_TTS_MODEL = env_str("GEMINI_TTS_MODEL")
+GEMINI_EMBED_MODEL = env_str("GEMINI_EMBED_MODEL")
+GROQ_API_KEY = env_str("GROQ_API_KEY")
+GROQ_LLM_MODEL = env_str("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
+GROQ_ASR_MODEL = env_str("GROQ_ASR_MODEL", "whisper-large-v3")
+
+AI_TIMEOUT_SECONDS = env_int("AI_TIMEOUT_SECONDS", default=30, minimum=1)
+DAILY_AI_CALLS_PER_USER = env_int("DAILY_AI_CALLS_PER_USER", default=40, minimum=1)
+#: ``1`` refuses every live AI call at once (fake mode keeps working).
+AI_KILL_SWITCH = env_bool("AI_KILL_SWITCH", default=False)
+
+MAX_AUDIO_SECONDS = env_int("MAX_AUDIO_SECONDS", default=60, minimum=1)
+MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=2_000_000, minimum=1)
 
 # --------------------------------------------------------------------------- auth and data
 AUTH_MODES = ("firebase", "fake")

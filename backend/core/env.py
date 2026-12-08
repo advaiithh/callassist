@@ -43,6 +43,22 @@ def env_bool(name: str, *, default: bool) -> bool:
     raise ImproperlyConfigured(msg)
 
 
+def env_int(name: str, *, default: int, minimum: int | None = None) -> int:
+    """Parse a whole number; blank means ``default``. Values below ``minimum`` are refused."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        msg = f"{name} must be a whole number (got {raw!r})."
+        raise ImproperlyConfigured(msg) from None
+    if minimum is not None and value < minimum:
+        msg = f"{name} must be at least {minimum} (got {value})."
+        raise ImproperlyConfigured(msg)
+    return value
+
+
 def env_list(name: str, default: Sequence[str] = ()) -> list[str]:
     """Parse a comma-separated list, trimming items and dropping empty ones.
 

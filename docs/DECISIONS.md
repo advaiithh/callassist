@@ -174,3 +174,30 @@ Other portal choices:
 
 ### D-037 · Ladder entry points
 A case can start at any rung (DRAFT → GRIEVANCE_FILED, RTI_FILED, FIRST_APPEAL_FILED, …), because citizens arrive at different points. From CLOSURE_CHECKED, filing an RTI is allowed directly as well as through the CPGRAMS appeal: RTI is always available, and the appeal window is unconfirmed. Every filed stage can be marked resolved or closed. A breadth-first test proves every stage is reachable and every path can reach DONE.
+
+## Phase 3
+
+### D-038 · Fake answers live in the package, not in `tests/`
+BUILD_PROMPT puts the fake fixtures in `tests/fixtures/ai/`. They are in `backend/ai/fake_data/scenarios.json` instead, because `AI_MODE=fake` is also the offline demo and production images don't ship `tests/`. Tests script their own worst-case answers through `FakeLLM(responder=...)`.
+
+`FakeLLM` knows which prompt it was sent from the header line every prompt starts with (`### prompt: extract.v1`). That header also makes logs and evaluation reports unambiguous about prompt versions.
+
+### D-039 · How redaction decides what is an Aadhaar number
+- **Aadhaar:** a 12-digit number is labelled `AADHAAR` only if it passes the Verhoeff checksum that UIDAI uses. Any other long run of digits (9–18) is still masked, as `ACCOUNT`, so nothing leaks either way; the label just stays honest.
+- **PIN codes:** six-digit numbers written after Rs, INR, ₹ or "rupees" are treated as amounts, not PIN codes.
+- **Digits in Indian scripts:** these are normalised one character at a time, so positions line up and `restore()` returns the original script exactly. A Hypothesis property test checks this for any text.
+
+### D-040 · AI failures are typed errors
+`complete_json` returns a validated model or raises one of these: `AllProvidersFailedError`, `InvalidAIOutputError`, `UsageLimitError`, `AIDisabledError` or `AIConfigurationError`. The conversation layer (Phase 5) turns each into the safe, plain-language message in `ai.errors.SAFE_MESSAGE`. A repair prompt quotes only field names and error messages, never values, and logs never contain prompt or answer text (a test proves both).
+
+### D-041 · What counts against the daily quota
+One call to `complete_json` counts as one AI operation, whatever retries or fallbacks happen inside it. Fake mode is never counted, and calls without a uid (scripts) are never counted. Days are Indian calendar days (`TIME_ZONE = Asia/Kolkata`). Counts live in `users/{uid}/usage/{date}` and are deleted by `DELETE /api/me/`.
+
+### D-042 · `make smoke` is the live AI check
+As Phase 3 specifies, `make smoke` runs `scripts/smoke_ai.py`: one Hindi and one Tamil extraction against the real providers. The earlier health check moved to `make smoke-health`.
+
+### D-043 · Groq without its SDK
+Groq is called through its OpenAI-compatible endpoint with plain `httpx`, so tests mock it with `respx`. Gemini uses the official `google-genai` SDK, with the client injected so tests never touch the network. `ai/gemini.py` is fully covered by tests that use a stand-in client.
+
+### D-044 · Authority shortlist
+The extraction prompt lists the top 25 authorities. With a Gemini embedding model configured, they are ranked by cosine similarity, and the authority vectors are computed once per process. Without one, or if embedding fails, keyword search from `legal.data` takes over. The validator accepts any name from the full closed list, never a name outside it.

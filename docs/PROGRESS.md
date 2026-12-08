@@ -116,3 +116,39 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 ### Manual checks for the owner (Phase 2)
 1. Read the five samples in `docs/samples/`.
 2. Check D-033 and D-035 against official sources, and flip `verified` to `true` only for confirmed values.
+
+## Phase 3: AI provider layer, redaction and prompts · 2026-12-08
+
+### Built
+- **`ai/base.py`:** provider protocols and the `AI_MODE` registry. `fake` gives offline fakes; `live` gives Gemini first, then Groq, for whichever has a key and a model. Model IDs come only from env vars.
+- **`ai/gemini.py` and `ai/groq.py`:** Gemini through `google-genai`, Groq through `httpx`. Both map 429, 5xx and timeouts to retryable errors and everything else to non-retryable ones.
+- **`ai/llm.py`:** `complete_json(prompt, variables, schema)`.
+  - **Calls:** two tries per provider with exponential backoff, a 30-second timeout and temperature 0.1.
+  - **Validation:** Pydantic, plus one repair retry.
+  - **Errors and logs:** failures are typed errors, and logs carry metadata only.
+- **`ai/schemas.py`:** `Extraction` (closed authority list, consistency checks), `FollowUpQuestion`, `DraftItems`, `Translation`, `ClosureVerdict` and `Transcription`.
+- **`ai/redact.py`:** masks Aadhaar (Verhoeff-checked), PAN, phone, email, PIN and account numbers, in Latin and Indian-script digits. It keeps a vault across conversation turns and restores exactly.
+- **Prompts:** `ai/prompts/*.v1.txt` (extract, followup, draft_items, translate) with a strict, fence-safe renderer. The extract prompt carries the top-25 authority shortlist and the JSON schema.
+- **`ai/fakes.py` and `ai/fake_data/`:** deterministic scenario-based answers, plus a call recorder.
+- **`ai/usage.py`:** a per-user daily quota (`DAILY_AI_CALLS_PER_USER`, Indian days) and `AI_KILL_SWITCH`.
+- **`ai/embed.py` and `ai/tasks.py`:** the authority shortlist and the four AI tasks.
+- **`scripts/smoke_ai.py`:** `make smoke` runs a live Hindi and a live Tamil extraction.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, ruff format, mypy strict (92 files) |
+| Backend tests (with the emulator) | ✅ 480 passed · coverage **100%** overall, so ≥ 90% on `ai/` |
+| Fallback | ✅ a Gemini 429 falls through to Groq; both failing raises `AllProvidersFailedError` |
+| Validation | ✅ malformed JSON gets a repair retry and succeeds; still invalid raises `InvalidAIOutputError` |
+| Redaction | ✅ 43 table cases (mixed scripts, Devanagari and Tamil digits), 13 no-false-positive cases (dates such as 12/03/2025, amounts), exact round trip for any text (Hypothesis) |
+| Prompt injection | ✅ a model that obeys the attacker is rejected (unknown authority, extra fields); citizen text can't close its fence |
+| Usage limiter | ✅ the 41st call is refused and the count resets the next Indian day (freezegun); the kill switch stops live calls only |
+
+### Known issues
+- **The live smoke test hasn't been run:** it needs API keys (see below).
+
+### Manual checks for the owner (Phase 3)
+1. Get a Gemini key from Google AI Studio (aistudio.google.com → Get API key; no card needed). Put it in `.env` as `GEMINI_API_KEY`, and copy the current Flash model ID into `GEMINI_MODEL` (and the embedding model ID into `GEMINI_EMBED_MODEL`).
+2. Optionally get a Groq key from console.groq.com → API Keys and set `GROQ_API_KEY`.
+3. Run `make smoke`, then paste the output here.

@@ -16,6 +16,11 @@ os.environ["AUTH_MODE"] = "fake"
 os.environ["DATA_BACKEND"] = "memory"
 os.environ["DJANGO_DEBUG"] = "1"
 os.environ["USE_FIRESTORE_EMULATOR"] = "0"
+# Tests never see real keys, so nothing can call a live provider by accident.
+for _key in ("GEMINI_API_KEY", "GROQ_API_KEY"):
+    os.environ[_key] = ""
+os.environ["AI_KILL_SWITCH"] = "0"
+os.environ["DAILY_AI_CALLS_PER_USER"] = "40"
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-not-a-secret")
 
-from core.settings import *
+from core.settings import *  # noqa: E402

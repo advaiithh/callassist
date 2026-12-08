@@ -10,6 +10,7 @@ from core.env import (
     ensure_safe_for_production,
     env_bool,
     env_choice,
+    env_int,
     env_list,
     env_str,
     resolve_secret_key,
@@ -61,6 +62,32 @@ class TestEnvBool:
 
         with pytest.raises(ImproperlyConfigured, match=VAR):
             env_bool(VAR, default=False)
+
+
+class TestEnvInt:
+    def test_blank_uses_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert env_int(VAR, default=40) == 40
+
+        monkeypatch.setenv(VAR, "  ")
+
+        assert env_int(VAR, default=40) == 40
+
+    def test_parses_whole_numbers(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv(VAR, " 60 ")
+
+        assert env_int(VAR, default=1, minimum=1) == 60
+
+    def test_rejects_non_numbers(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv(VAR, "sixty")
+
+        with pytest.raises(ImproperlyConfigured, match="whole number"):
+            env_int(VAR, default=1)
+
+    def test_rejects_values_below_the_minimum(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv(VAR, "0")
+
+        with pytest.raises(ImproperlyConfigured, match="at least 1"):
+            env_int(VAR, default=1, minimum=1)
 
 
 class TestEnvList:

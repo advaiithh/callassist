@@ -1,0 +1,149 @@
+{
+  "note": "Deterministic answers for AI_MODE=fake (tests and the offline demo). FakeLLM picks the first scenario whose keywords appear in the citizen's (redacted) text; 'default' is used when none match. Phase 5 grows this to the 25 golden scenarios.",
+  "followup_questions": {
+    "office_location": "Which office or town is this about?",
+    "date_of_application": "On what date did you apply? A month and year is enough.",
+    "reference_number": "Do you have any application or reference number? Please say it slowly.",
+    "time_period": "Which months or years should the information cover?",
+    "authority": "Which department or office is responsible for this?",
+    "what_happened": "Please tell me a little more about what happened."
+  },
+  "scenarios": [
+    {
+      "id": "pension_stopped",
+      "keywords": ["pension", "पेंशन", "ஓய்வூதியம்"],
+      "extraction": {
+        "request_type": "grievance",
+        "exclusion_reason": null,
+        "summary_en": "The citizen's family pension stopped without notice and needs to be restored.",
+        "government_level": "central",
+        "state": null,
+        "authority_candidates": [
+          { "name": "Department of Pension and Pensioners' Welfare", "score": 0.86, "reason": "Pension payments for central government pensioners." },
+          { "name": "Department of Financial Services", "score": 0.32, "reason": "The pension is paid through a bank." }
+        ],
+        "entities": { "locations": [], "dates": ["March 2026"], "reference_numbers": [], "offices": [] },
+        "information_sought": [],
+        "grievance_facts": [
+          "The family pension was paid regularly until February 2026.",
+          "No pension has been credited since March 2026 and no notice was given.",
+          "The citizen depends on the pension for food and medicines."
+        ],
+        "missing_fields": ["reference_number"],
+        "life_or_liberty": false,
+        "confidence": 0.82
+      },
+      "draft": {
+        "subject": "Family pension stopped since March 2026 without notice",
+        "items": [
+          "My family pension was paid regularly until February 2026.",
+          "Since March 2026 no pension has been credited to my account, and I received no notice or reason.",
+          "I depend on this pension for food and medicines."
+        ],
+        "relief": "Restore the pension and pay the arrears since March 2026."
+      }
+    },
+    {
+      "id": "road_spending_rti",
+      "keywords": ["road", "सड़क", "சாலை", "pothole"],
+      "extraction": {
+        "request_type": "rti_application",
+        "exclusion_reason": null,
+        "summary_en": "The citizen wants records of money sanctioned and spent on repairing a local road.",
+        "government_level": "state",
+        "state": "Tamil Nadu",
+        "authority_candidates": [],
+        "entities": { "locations": ["Madurai"], "dates": [], "reference_numbers": [], "offices": [] },
+        "information_sought": [
+          "Certified copies of the sanction orders for repair of the road, with the amount sanctioned.",
+          "Certified copies of the work orders and the measurement book entries for the repair.",
+          "The amount paid to the contractor, with copies of the payment vouchers."
+        ],
+        "grievance_facts": [],
+        "missing_fields": ["time_period"],
+        "life_or_liberty": false,
+        "confidence": 0.74
+      },
+      "draft": {
+        "subject": "Information on road repair spending",
+        "items": [
+          "Certified copies of the sanction orders for the repair of the road, showing the amount sanctioned.",
+          "Certified copies of the work orders and the measurement book entries for the repair work.",
+          "The total amount paid to the contractor, with copies of the payment vouchers."
+        ],
+        "relief": ""
+      }
+    },
+    {
+      "id": "ration_card",
+      "keywords": ["ration", "राशन", "ரேஷன்"],
+      "extraction": {
+        "request_type": "grievance",
+        "exclusion_reason": null,
+        "summary_en": "The citizen applied for a ration card but it has not been issued.",
+        "government_level": "central",
+        "state": null,
+        "authority_candidates": [
+          { "name": "Department of Food and Public Distribution", "score": 0.78, "reason": "Ration cards and the public distribution system." }
+        ],
+        "entities": { "locations": [], "dates": [], "reference_numbers": [], "offices": [] },
+        "information_sought": [],
+        "grievance_facts": [
+          "The citizen applied for a ration card.",
+          "The card has not been issued and no reason has been given."
+        ],
+        "missing_fields": ["date_of_application", "office_location"],
+        "life_or_liberty": false,
+        "confidence": 0.7
+      },
+      "draft": {
+        "subject": "Ration card not issued",
+        "items": [
+          "I applied for a ration card.",
+          "The card has not been issued and I have not been told why."
+        ],
+        "relief": "Issue the ration card, or tell me in writing what is missing."
+      }
+    },
+    {
+      "id": "court_case",
+      "keywords": ["court", "case is pending", "अदालत", "நீதிமன்றம்"],
+      "extraction": {
+        "request_type": "excluded",
+        "exclusion_reason": "court",
+        "summary_en": "The matter is about a case pending in court.",
+        "government_level": "unknown",
+        "state": null,
+        "authority_candidates": [],
+        "entities": { "locations": [], "dates": [], "reference_numbers": [], "offices": [] },
+        "information_sought": [],
+        "grievance_facts": [],
+        "missing_fields": [],
+        "life_or_liberty": false,
+        "confidence": 0.8
+      },
+      "draft": { "subject": "", "items": ["This matter is pending in court."], "relief": "" }
+    }
+  ],
+  "default": {
+    "extraction": {
+      "request_type": "grievance",
+      "exclusion_reason": null,
+      "summary_en": "The citizen has a problem with a government service.",
+      "government_level": "unknown",
+      "state": null,
+      "authority_candidates": [],
+      "entities": { "locations": [], "dates": [], "reference_numbers": [], "offices": [] },
+      "information_sought": [],
+      "grievance_facts": ["The citizen described a problem with a government service."],
+      "missing_fields": ["what_happened", "authority"],
+      "life_or_liberty": false,
+      "confidence": 0.3
+    },
+    "draft": {
+      "subject": "Problem with a government service",
+      "items": ["I am facing a problem with a government service, described below."],
+      "relief": "Please resolve the problem."
+    }
+  }
+}
