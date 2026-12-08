@@ -107,6 +107,35 @@ class TestDraft:
         assert body["deep_link"] == "https://pgportal.gov.in"
         assert body["authority"] == "Ministry of Labour and Employment"
 
+    def test_edited_items_are_used(self, alice: APIClient) -> None:
+        session_id = self.confirmed_session(alice)
+        first = alice.post("/api/draft/", {"session_id": session_id}, format="json").json()
+        (document,) = first["drafts"]
+        assert document["items"]
+        edits = [{"items": [*document["items"], "Wages for May are also unpaid."]}]
+
+        response = alice.post(
+            "/api/draft/", {"session_id": session_id, "edits": edits}, format="json"
+        )
+
+        assert response.status_code == 200
+        (edited,) = response.json()["drafts"]
+        assert edited["items"][-1] == "Wages for May are also unpaid."
+        assert "Wages for May are also unpaid." in edited["english_full"]
+
+    @pytest.mark.parametrize(
+        "edits",
+        [[], [{"items": []}], [{"items": ["x" * 501]}], [{"items": ["a"], "extra": 1}]],
+    )
+    def test_invalid_edits(self, alice: APIClient, edits: list[dict[str, Any]]) -> None:
+        session_id = self.confirmed_session(alice)
+
+        response = alice.post(
+            "/api/draft/", {"session_id": session_id, "edits": edits}, format="json"
+        )
+
+        assert response.status_code == 400
+
     def test_excluded_cannot_be_drafted(self, alice: APIClient) -> None:
         session_id = analyze(alice, text="My case is pending in court.").json()["session"]["id"]
 

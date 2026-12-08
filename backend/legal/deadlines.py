@@ -170,6 +170,21 @@ def rti_deadlines(  # noqa: PLR0913 - each argument is one independent fact abou
     return DeadlineSet(tuple(deadlines))
 
 
+def first_appeal_deadlines(
+    first_appeal_on: date,
+    *,
+    faa_order_on: date | None = None,
+    level: GovernmentLevel = "central",
+) -> DeadlineSet:
+    """Deadlines for a first appeal when the RTI application's own dates are unknown.
+
+    Used when a citizen starts partway up the ladder, with a first appeal
+    already filed.
+    """
+    _require_not_before(faa_order_on, first_appeal_on, "faa_order_on", "first_appeal_on")
+    return DeadlineSet(tuple(_first_appeal_deadlines(first_appeal_on, faa_order_on, level)))
+
+
 def _first_appeal_deadlines(
     first_appeal_on: date, faa_order_on: date | None, level: GovernmentLevel
 ) -> list[Deadline]:
@@ -268,13 +283,20 @@ def grievance_deadlines(
             )
         )
     if appeal_on is not None:
-        deadlines.append(
+        deadlines.extend(cpgrams_appeal_deadlines(appeal_on))
+    return DeadlineSet(tuple(deadlines))
+
+
+def cpgrams_appeal_deadlines(appeal_on: date) -> DeadlineSet:
+    """The decision date for a CPGRAMS appeal (also used when the grievance dates are unknown)."""
+    return DeadlineSet(
+        (
             Deadline(
                 key="appeal_decision_due",
                 due=_days(appeal_on, rules.CPGRAMS_APPEAL_DECISION_DAYS),
                 actor="authority",
                 rule="The Nodal Appellate Authority must decide the appeal within 30 days.",
                 section=rules.CPGRAMS_GUIDELINES,
-            )
+            ),
         )
-    return DeadlineSet(tuple(deadlines))
+    )

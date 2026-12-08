@@ -11,6 +11,8 @@ from hypothesis import strategies as st
 from legal.deadlines import (
     DeadlineSet,
     InconsistentDatesError,
+    cpgrams_appeal_deadlines,
+    first_appeal_deadlines,
     grievance_deadlines,
     rti_deadlines,
 )
@@ -103,6 +105,31 @@ class TestFaaAndSecondAppeal:
 
         assert "second_appeal_earliest_without_order" not in result
         assert "State Information Commission" in result["second_appeal_last_day"].rule
+
+
+class TestStartingPartwayUp:
+    def test_first_appeal_alone_matches_the_full_rti_computation(self) -> None:
+        full = rti_deadlines(D(2026, 3, 1), first_appeal_on=D(2026, 5, 1))
+        alone = first_appeal_deadlines(D(2026, 5, 1))
+
+        assert alone.as_dates() == {
+            key: due for key, due in full.as_dates().items() if key in alone
+        }
+        assert "reply_due" not in alone
+
+    def test_first_appeal_alone_with_an_order(self) -> None:
+        result = first_appeal_deadlines(D(2026, 5, 1), faa_order_on=D(2026, 5, 20), level="state")
+
+        assert result["second_appeal_last_day"].due == D(2026, 8, 18)
+
+    def test_first_appeal_alone_rejects_an_order_before_the_appeal(self) -> None:
+        with pytest.raises(InconsistentDatesError):
+            first_appeal_deadlines(D(2026, 5, 1), faa_order_on=D(2026, 4, 30))
+
+    def test_cpgrams_appeal_alone(self) -> None:
+        assert cpgrams_appeal_deadlines(D(2026, 3, 1)).as_dates() == {
+            "appeal_decision_due": D(2026, 3, 31)
+        }
 
 
 class TestCalendarEdges:

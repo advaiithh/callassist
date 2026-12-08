@@ -55,6 +55,29 @@ class CaseEvent(BaseModel):
     at: UtcDateTime
     action: str
     detail: str = ""
+    #: The day it happened in India, for events the citizen records (filed, replied...).
+    on: date | None = None
+
+
+class CaseFacts(BaseModel):
+    """What has happened so far. Deadlines are computed from these dates only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    grievance_filed_on: date | None = None
+    grievance_registration_no: str | None = None
+    closed_on: date | None = None
+    cpgrams_appeal_on: date | None = None
+    rti_filed_on: date | None = None
+    rti_registration_no: str | None = None
+    via_apio: bool = False
+    life_or_liberty: bool = False
+    transferred_on: date | None = None
+    reply_on: date | None = None
+    first_appeal_on: date | None = None
+    faa_order_on: date | None = None
+    second_appeal_on: date | None = None
+    finished_on: date | None = None
 
 
 class Case(BaseModel):
@@ -78,6 +101,7 @@ class Case(BaseModel):
     drafts: Drafts = Field(default_factory=Drafts)
     deadlines: dict[str, date] = Field(default_factory=dict)
     events: list[CaseEvent] = Field(default_factory=list)
+    facts: CaseFacts = Field(default_factory=CaseFacts)
     #: Id of the ``users/{uid}/personal`` document merged into drafts, if any.
     personal_ref: str | None = None
 
@@ -110,8 +134,9 @@ class CaseCreate(BaseModel):
 class CaseUpdate(BaseModel):
     """Body of ``PATCH /api/cases/{id}/``. Only the fields sent are changed.
 
-    ``status``, ``events``, ``deadlines``, ``uid`` and ``id`` are deliberately
-    absent: they change only through the legal engine, never by hand.
+    ``status``, ``events``, ``facts``, ``deadlines``, ``filed_on``, ``uid`` and
+    ``id`` are deliberately absent: they change only through recorded events
+    (``POST /api/cases/{id}/events/``) and the legal engine, never by hand.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -120,7 +145,6 @@ class CaseUpdate(BaseModel):
     authority: str | None = Field(default=None, max_length=200)
     government_level: GovernmentLevel | None = None
     state: str | None = Field(default=None, max_length=60)
-    filed_on: date | None = None
     registration_no: str | None = Field(default=None, max_length=60)
     drafts: Drafts | None = None
     personal_ref: str | None = Field(default=None, max_length=64)

@@ -82,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"## English letter\n\n{document.english_full}\n\n"
                 f"## Letter in the citizen's language\n\n{document.native_full}\n\n"
                 f"## Warnings\n\n"
-                + "\n".join(f"- {warning}" for warning in document.warnings)
+                + ("\n".join(f"- {warning}" for warning in document.warnings) or "- None")
                 + "\n",
                 encoding="utf-8",
                 newline="\n",

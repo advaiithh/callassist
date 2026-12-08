@@ -16,6 +16,7 @@ from cases.repository import InMemoryCaseRepository
 from conversation.engine import (
     BLANK,
     ConversationError,
+    DraftEdit,
     analyze,
     draft,
     restore_extraction,
@@ -280,6 +281,54 @@ class TestDraft:
         assert "fee" in joined
         assert "48 hours" in joined
         assert "characters the portal does not accept" in joined
+
+    def test_the_citizens_edits_replace_the_ai_items_and_stay_masked(
+        self, repo: InMemoryCaseRepository
+    ) -> None:
+        providers, llm = fake_providers(scripted({**base_extraction(), "missing_fields": []}))
+        session_id = analyze("u", "pension", "hi", repository=repo, providers=providers).session.id
+        llm.calls.clear()
+        edit = DraftEdit(
+            items=["Pension stopped in March.", "Call me on 9876543210 for details."],
+            subject="Pension stopped",
+            relief="Restart my pension",
+        )
+
+        (document,) = draft(
+            "u", session_id, edits=[edit], repository=repo, providers=providers
+        ).drafts
+
+        assert [prompt_id(call.prompt) for call in llm.calls] == ["translate.v1"]
+        assert all("9876543210" not in call.prompt for call in llm.calls)
+        assert document.items == edit.items
+        assert (document.subject, document.relief) == ("Pension stopped", "Restart my pension")
+        assert "9876543210" in document.english_full
+        assert "9876543210" in document.native_full
+        assert "9876543210" in repo.get_vault("u", session_id).values()
+
+    def test_drafts_report_their_items_for_editing(self, repo: InMemoryCaseRepository) -> None:
+        session_id, providers = self.confirmed(repo, base_extraction(), items=["One.", "Two."])
+
+        (document,) = draft("u", session_id, repository=repo, providers=providers).drafts
+
+        assert document.items == ["One.", "Two."]
+        assert (document.subject, document.relief) == ("Subject", "Relief")
+
+    def test_edits_must_match_the_drafts(self, repo: InMemoryCaseRepository) -> None:
+        session_id, providers = self.confirmed(repo, base_extraction())
+        edit = DraftEdit(items=["One."])
+
+        with pytest.raises(ConversationError, match="review them again"):
+            draft("u", session_id, edits=[edit, edit], repository=repo, providers=providers)
+
+    def test_an_edit_needs_one_item(self, repo: InMemoryCaseRepository) -> None:
+        session_id, providers = self.confirmed(repo, base_extraction())
+
+        with pytest.raises(ConversationError, match="at least one item"):
+            draft(
+                "u", session_id, edits=[DraftEdit(items=["  "])], repository=repo,
+                providers=providers,
+            )  # fmt: skip
 
     def test_appeals_fill_their_templates(self, repo: InMemoryCaseRepository) -> None:
         for kind, marker in [("first_appeal", "Section 19(1)"), ("second_appeal", "Section 19(3)"),

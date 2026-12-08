@@ -11,11 +11,12 @@ replace those tokens only after every AI call has finished.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from django.utils import timezone
+from pydantic import ValidationError
 
 from accounts.personal import PersonalRecord
 from ai.base import Providers, get_providers
@@ -87,6 +88,15 @@ class AnalyzeResult:
 
 
 @dataclass(frozen=True)
+class DraftEdit:
+    """The citizen's own wording for one draft, from the Review screen."""
+
+    items: list[str]
+    subject: str = ""
+    relief: str = ""
+
+
+@dataclass(frozen=True)
 class Draft:
     """One finished document."""
 
@@ -97,6 +107,10 @@ class Draft:
     native_full: str
     portal_length: int
     needs_pdf_attachment: bool
+    #: The numbered items, subject and relief, so the citizen can edit them.
+    items: list[str] = field(default_factory=list)
+    subject: str = ""
+    relief: str = ""
     warnings: list[str] = field(default_factory=list)
 
 
@@ -353,16 +367,37 @@ def _warnings(
     return warnings
 
 
+def _edited_items(edit: DraftEdit, vault: dict[str, str]) -> tuple[DraftItems, dict[str, str]]:
+    """The citizen's wording, masked like every other text before any AI call."""
+    masked: list[str] = []
+    for item in edit.items:
+        text, vault = redact(item, vault)
+        masked.append(text)
+    subject, vault = redact(edit.subject, vault)
+    relief, vault = redact(edit.relief, vault)
+    try:
+        written = DraftItems(items=masked, subject=subject, relief=relief)
+    except ValidationError as exc:
+        msg = "Each draft needs at least one item."
+        raise ConversationError(msg) from exc
+    return written, vault
+
+
 def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and services
     uid: str,
     session_id: str,
     *,
     personal_ref: str | None = None,
     authority: str | None = None,
+    edits: Sequence[DraftEdit] | None = None,
     repository: UserDataRepository,
     providers: Providers | None = None,
 ) -> DraftResult:
-    """Write the final documents for a confirmed conversation."""
+    """Write the final documents for a confirmed conversation.
+
+    With ``edits`` (one per draft, from the Review screen), the citizen's items
+    replace the LLM's; they are masked before translation like everything else.
+    """
     chosen = providers or get_providers()
     session = repository.get_session(uid, session_id)
     if session is None or session.extraction is None:
@@ -392,13 +427,19 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
             else extraction.grievance_facts
         )
         parts = [(extraction.summary_en, items or extraction.information_sought)]
+    if edits is not None and len(edits) != len(parts):
+        msg = "The drafts changed while you were editing. Please review them again."
+        raise ConversationError(msg)
 
     drafts: list[Draft] = []
-    for title, items in parts:
-        written = draft_items(
-            DOCUMENT_KIND[kind], chosen_authority, _facts_for(extraction, items, summary=title),
-            uid=uid, providers=chosen,
-        )  # fmt: skip
+    for index, (title, items) in enumerate(parts):
+        if edits is not None:
+            written, vault = _edited_items(edits[index], vault)
+        else:
+            written = draft_items(
+                DOCUMENT_KIND[kind], chosen_authority, _facts_for(extraction, items, summary=title),
+                uid=uid, providers=chosen,
+            )  # fmt: skip
         values = _template_values(extraction, written, chosen_authority, chosen_route, personal)
         template = TEMPLATE_FOR[kind]
         english_masked = render(template, {key: values[key] for key in slots(template)})
@@ -420,6 +461,9 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
                 native_full=_fill_applicant(restore(native_masked, vault), personal),
                 portal_length=len(english_portal),
                 needs_pdf_attachment=bool(portal and portal.needs_pdf_attachment),
+                items=[restore(item, vault) for item in written.items],
+                subject=restore(written.subject, vault),
+                relief=restore(written.relief, vault),
                 warnings=_warnings(extraction, chosen_route, personal, portal=portal),
             )
         )
@@ -427,6 +471,8 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
     session.state = "DRAFTED"
     session.updated_at = utc_now()
     repository.save_session(session)
+    if edits is not None:
+        repository.save_vault(uid, session.id, vault)
     return DraftResult(
         drafts=drafts, route=chosen_route, authority=chosen_authority, language=session.language
     )

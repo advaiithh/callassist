@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Annotated
 
 from django.conf import settings
 from django.http import HttpResponse
@@ -21,7 +22,7 @@ from ai.errors import AIError
 from ai.speech import transcribe
 from ai.tts import MAX_SPEAK_CHARACTERS, speak
 from cases.repository import get_repository
-from conversation.engine import ConversationError, analyze, draft
+from conversation.engine import ConversationError, DraftEdit, analyze, draft
 from core.api import ai_error_to_api, current_uid, parse_body
 from legal.data import find_language, load_languages
 from legal.router import Route
@@ -203,6 +204,16 @@ class AnalyzeView(APIView):
         )
 
 
+class DraftEditBody(BaseModel):
+    """The citizen's wording for one draft (Review screen)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    items: list[Annotated[str, Field(max_length=500)]] = Field(min_length=1, max_length=20)
+    subject: str = Field(default="", max_length=200)
+    relief: str = Field(default="", max_length=600)
+
+
 class DraftBody(BaseModel):
     """Body of ``POST /api/draft/``."""
 
@@ -211,6 +222,7 @@ class DraftBody(BaseModel):
     session_id: str = Field(pattern=SESSION_ID_PATTERN)
     personal_ref: str | None = Field(default=None, pattern=SESSION_ID_PATTERN)
     authority: str | None = Field(default=None, max_length=200)
+    edits: list[DraftEditBody] | None = Field(default=None, min_length=1, max_length=5)
 
 
 class DraftView(APIView):
@@ -228,6 +240,14 @@ class DraftView(APIView):
                 body.session_id,
                 personal_ref=body.personal_ref,
                 authority=body.authority,
+                edits=(
+                    [
+                        DraftEdit(items=edit.items, subject=edit.subject, relief=edit.relief)
+                        for edit in body.edits
+                    ]
+                    if body.edits is not None
+                    else None
+                ),
                 repository=get_repository(),
             )
         except ConversationError as exc:
@@ -245,6 +265,9 @@ class DraftView(APIView):
                         "native_full": item.native_full,
                         "portal_length": item.portal_length,
                         "needs_pdf_attachment": item.needs_pdf_attachment,
+                        "items": item.items,
+                        "subject": item.subject,
+                        "relief": item.relief,
                         "warnings": item.warnings,
                     }
                     for item in result.drafts
