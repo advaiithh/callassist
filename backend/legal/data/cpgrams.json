@@ -1,0 +1,5 @@
+{
+  "appeal_filing_window_days": null,
+  "verified": false,
+  "note": "The window for filing an appeal to the Nodal Appellate Authority after a CPGRAMS closure is not confirmed (BUILD_PROMPT section 6). Until it is verified, no appeal last day is computed and the app tells the citizen to check with the authority."
+}

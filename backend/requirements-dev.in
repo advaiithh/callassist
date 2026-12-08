@@ -6,6 +6,7 @@
 pytest
 pytest-django
 pytest-cov
+hypothesis
 ruff
 pre-commit
 pip-tools

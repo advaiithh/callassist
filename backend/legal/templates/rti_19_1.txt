@@ -1,0 +1,32 @@
+To,
+The First Appellate Authority,
+{{authority}}
+{{authority_address}}
+
+Subject: First appeal under Section 19(1) of the Right to Information Act, 2005
+
+1. Name and address of the appellant:
+{{applicant_name}}, {{applicant_address}}
+Phone: {{applicant_phone}}  Email: {{applicant_email}}
+
+2. Public Information Officer whose decision is appealed:
+{{pio_details}}
+
+3. RTI application date and registration number:
+{{application_date}}, {{registration_no}}
+
+4. Reply of the Public Information Officer:
+{{reply_summary}}
+
+5. Grounds of appeal:
+{{grounds}}
+
+6. Relief sought:
+{{relief}}
+
+This appeal is filed within the period allowed by Section 19(1) of the Act. Copies of the RTI application and of the reply (if any) are attached.
+
+Date: {{date}}
+Place: {{place}}
+
+Signature of the appellant

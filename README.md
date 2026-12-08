@@ -4,7 +4,7 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 1 of 12 done.** Firebase sign-in, consent records and case storage (Firestore, with an in-memory demo mode) are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 2 of 12 done.** Firebase sign-in, consent records, case storage, and a fully tested legal engine (RTI and CPGRAMS deadlines, channel routing, portal-safe text, document templates, the escalation ladder) are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 

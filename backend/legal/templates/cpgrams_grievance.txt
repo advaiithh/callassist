@@ -1,0 +1,18 @@
+Subject: {{subject}}
+
+Ministry / Department: {{authority}}
+
+Description of the grievance:
+{{grievance_facts}}
+
+Relief sought:
+{{relief}}
+
+Earlier reference numbers (if any): {{reference_numbers}}
+
+Name: {{applicant_name}}
+Address: {{applicant_address}}
+Phone: {{applicant_phone}}
+Email: {{applicant_email}}
+
+Date: {{date}}

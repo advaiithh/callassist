@@ -1,0 +1,41 @@
+To,
+The Registrar,
+{{commission}}
+
+Subject: Second appeal under Section 19(3) of the Right to Information Act, 2005
+
+1. Appellant:
+{{applicant_name}}, {{applicant_address}}
+Phone: {{applicant_phone}}  Email: {{applicant_email}}
+
+2. Public authority and Public Information Officer:
+{{authority}}
+{{pio_details}}
+
+3. First Appellate Authority:
+{{faa_details}}
+
+4. RTI application date and registration number:
+{{application_date}}, {{registration_no}}
+
+5. Reply of the Public Information Officer:
+{{reply_summary}}
+
+6. First appeal date:
+{{first_appeal_date}}
+
+7. Order of the First Appellate Authority:
+{{faa_order_summary}}
+
+8. Grounds of the second appeal:
+{{grounds}}
+
+9. Relief sought:
+{{relief}}
+
+This second appeal is filed under Section 19(3) of the Act. Copies of the RTI application, the reply (if any), the first appeal and the First Appellate Authority's order (if any) are attached.
+
+Date: {{date}}
+Place: {{place}}
+
+Signature of the appellant

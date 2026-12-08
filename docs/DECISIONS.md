@@ -137,3 +137,40 @@ Section 8 asks that users "read and write only their own documents". The rules l
 
 ### D-031 · No Django user table
 `FirebaseUser` is a small frozen dataclass with `uid`, `sign_in_provider` and `is_authenticated`. Users are identified only by their Firebase uid. A request for another user's case returns 404, never 403, so the API never confirms that someone else's case exists.
+
+## Phase 2
+
+### D-032 · Choices inside the deadline engine
+- **Counting days:** the day of the triggering event is excluded, so the last day is the base date plus N days, the usual legal convention.
+- **48 hours** becomes 2 calendar days, because deadlines are tracked as dates.
+- **APIO +5 days** applies to both the 30-day and the 48-hour periods. The Act adds the 5 days to "the period for response specified under sub-section (1) of section 7", which includes the proviso.
+- **Transfers (Section 6(3)):** `rti_deadlines` takes an extra `transferred_on` argument. The reply clock restarts on that date, and a `transfer_due` date (filing + 5 days) is added.
+- **Second appeal with no FAA order:** the 90 days are counted from the **30-day** due date, not the 45-day maximum. That gives the citizen the earlier, safer last day; filing early is never wrong.
+- **CIC early second appeal:** "45 days after the first appeal" is produced only for Central cases. It is CIC practice, not a rule that applies to SICs.
+- **CPGRAMS appeal window:** unknown, so `null` with `verified: false` in `legal/data/cpgrams.json`. No `appeal_last_day` is invented; the UI tells the citizen to check with the authority.
+
+### D-033 · Sections cited beyond BUILD_PROMPT section 6
+Section 6 of BUILD_PROMPT gives the time limits but not every section number. These citations come straight from the Act's text: **Section 7(1)** for the 30-day reply and its 48-hour proviso, and **Section 5(2)** for the APIO's extra 5 days. Everything else cites only what section 6 names. The owner should confirm these two before launch.
+
+### D-034 · Portal text keeps line breaks
+BUILD_PROMPT lists the characters the RTI Online box accepts but says nothing about line breaks. It also asks for trimming "at a line boundary", which implies multi-line text. Line breaks are therefore kept; they keep numbered items readable. If the live portal rejects them, `legal/portal.py` can join lines with "; " in one place.
+
+Other portal choices:
+- Accented Latin letters lose their accents (é becomes e).
+- ₹ becomes "Rs".
+- Any non-Latin script is removed: the portal version is the English draft.
+- When text overflows, the cut version ends with a fixed note saying the complete application is attached as a PDF, still within 3,000 characters.
+
+### D-035 · Reference data is honest about what isn't known
+- **State portals:** a URL is listed only where it is well known (9 grievance or RTI portals); the rest are `null`.
+- **State RTI fees:** all `null`, so no amount is guessed. A state RTI application without a verified fee says "the application fee prescribed by <state> is paid", and the UI warns.
+- **Union territories:** those without their own commission (Delhi, J&K, Ladakh, Chandigarh, and others) send second appeals to the CIC. This is the one case where a non-Central authority routes to the CIC; the router test exempts exactly these.
+- **Verification:** every state entry is `verified: false`, and `authorities.json` is `reviewed: false`.
+
+### D-036 · Router input is not the AI extraction
+`legal/router.py` takes a small `RouteRequest` dataclass, not `ai.schemas.Extraction`, so `legal/` never imports `ai/`. Two additions to the spec's types:
+- an exclusion reason of `"rti"`, meaning "this grievance is really an RTI matter": it re-routes into the RTI flow;
+- `Route.confident`, which is `False` for unknown levels and for unverified state data, so the UI can ask instead of assuming.
+
+### D-037 · Ladder entry points
+A case can start at any rung (DRAFT → GRIEVANCE_FILED, RTI_FILED, FIRST_APPEAL_FILED, …), because citizens arrive at different points. From CLOSURE_CHECKED, filing an RTI is allowed directly as well as through the CPGRAMS appeal: RTI is always available, and the appeal window is unconfirmed. Every filed stage can be marked resolved or closed. A breadth-first test proves every stage is reachable and every path can reach DONE.

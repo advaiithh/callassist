@@ -83,3 +83,36 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 1. Create a Firebase project on the Spark plan. Enable Authentication (Google, Email/Password, Anonymous) and Firestore, and **don't** enable Storage.
 2. Put the web config in `frontend/.env.local` (`VITE_FIREBASE_*`). In `.env`, set `AUTH_MODE=firebase`, `FIREBASE_PROJECT_ID`, and `FIREBASE_SERVICE_ACCOUNT_JSON` (the path to the downloaded key).
 3. Then: `make dev` → sign in with Google → add a sample case → see it in the Firebase console → **Sign out**, then `DELETE /api/me/` (the in-app "Delete my data" button arrives in Phase 10) → confirm the documents are gone.
+
+## Phase 2: legal core (no AI) · 2026-12-08
+
+### Built
+- **`legal/rules.py`:** every number from BUILD_PROMPT section 6 as a named, cited constant (RTI 30 days / 48 hours / APIO +5 / transfer 5 days / fee Rs 10, BPL Rs 0 / first appeal 30 / FAA 30 to 45 / second appeal 90 / CIC early 45; portal 3,000 characters and allowed characters; CPGRAMS 21 and 30 days and the excluded matters).
+- **`legal/deadlines.py`:** `rti_deadlines()` and `grievance_deadlines()` return a typed `DeadlineSet`. Each date carries its actor (authority or citizen), a plain-language rule, its legal section, and a `verified` flag.
+- **`legal/portal.py`:** `portal_ready()` transliterates to ASCII, strips disallowed characters (reporting which), and cuts at a line boundary to ≤ 3,000 characters with a PDF-attachment note.
+- **Templates:** five logic-free templates in `legal/templates/`, and `legal/render.py`, a single-pass renderer that fails on missing or unknown slots and never expands values.
+- **`legal/router.py`:** CPGRAMS, state grievance portal, RTI Online, state RTI portal, CIC, SIC, legal aid or departmental, each with a reason and a confidence flag.
+- **`legal/escalation.py`:** the ladder as a strict transition table, plus `next_steps()`, which gives the next action with its earliest and last valid dates.
+- **`legal/fees.py`:** fee statements (Central Rs 10, BPL exempt, state amount left unnamed until verified).
+- **`legal/data/*.json`:** validated by Pydantic in `legal/data.py`:
+  - 69 Central authorities with keywords, and `search_authorities()` to build the AI's shortlist;
+  - 28 states and 8 UTs, all `verified: false`;
+  - 22 scheduled languages plus English (script, Noto font, direction, probe flags);
+  - the CPGRAMS appeal window (`null`, unverified).
+- **Samples:** `make samples` renders all five templates to `docs/samples/` with fictional details. I read all five: each has the right section, numbered items, and no leftover slots.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, ruff format, mypy strict (69 files), ESLint, Prettier, tsc |
+| Backend tests | ✅ 334 passed · coverage **100%** overall and **100% on `legal/`** |
+| Property tests (Hypothesis) | ✅ deadlines always fall after their base date; the second appeal is always after the first; `portal_ready` output is always ≤ 3,000 allowed characters for any Unicode input (300 examples); the router never sends excluded matters to CPGRAMS, nor states that have a commission to the CIC |
+| Firestore rules / frontend unit / e2e | ✅ 13 / 59 / 10 passed |
+
+### Known issues
+- **Section 7(1) and Section 5(2)** citations were added from the Act's text (D-033); the owner should confirm them.
+- **State portal URLs, state RTI fees, the CPGRAMS appeal window and the authority list** all await human verification (D-035).
+
+### Manual checks for the owner (Phase 2)
+1. Read the five samples in `docs/samples/`.
+2. Check D-033 and D-035 against official sources, and flip `verified` to `true` only for confirmed values.

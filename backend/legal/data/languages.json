@@ -1,0 +1,28 @@
+{
+  "note": "The 22 languages of the Eighth Schedule to the Constitution, plus English. The gemini_* flags start false; scripts/probe_languages.py (Phase 4) sets them from live tests.",
+  "languages": [
+    { "code": "as", "name": "Assamese", "native_name": "অসমীয়া", "script": "Beng", "noto_font": "Noto Sans Bengali", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "bn", "name": "Bengali", "native_name": "বাংলা", "script": "Beng", "noto_font": "Noto Sans Bengali", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "brx", "name": "Bodo", "native_name": "बड़ो", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "doi", "name": "Dogri", "native_name": "डोगरी", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "gu", "name": "Gujarati", "native_name": "ગુજરાતી", "script": "Gujr", "noto_font": "Noto Sans Gujarati", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "hi", "name": "Hindi", "native_name": "हिन्दी", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "kn", "name": "Kannada", "native_name": "ಕನ್ನಡ", "script": "Knda", "noto_font": "Noto Sans Kannada", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "ks", "name": "Kashmiri", "native_name": "کٲشُر", "script": "Arab", "noto_font": "Noto Nastaliq Urdu", "direction": "rtl", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "kok", "name": "Konkani", "native_name": "कोंकणी", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "mai", "name": "Maithili", "native_name": "मैथिली", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "ml", "name": "Malayalam", "native_name": "മലയാളം", "script": "Mlym", "noto_font": "Noto Sans Malayalam", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "mni", "name": "Manipuri", "native_name": "ꯃꯤꯇꯩꯂꯣꯟ", "script": "Mtei", "noto_font": "Noto Sans Meetei Mayek", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "mr", "name": "Marathi", "native_name": "मराठी", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "ne", "name": "Nepali", "native_name": "नेपाली", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "or", "name": "Odia", "native_name": "ଓଡ଼ିଆ", "script": "Orya", "noto_font": "Noto Sans Oriya", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "pa", "name": "Punjabi", "native_name": "ਪੰਜਾਬੀ", "script": "Guru", "noto_font": "Noto Sans Gurmukhi", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "sa", "name": "Sanskrit", "native_name": "संस्कृतम्", "script": "Deva", "noto_font": "Noto Sans Devanagari", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "sat", "name": "Santali", "native_name": "ᱥᱟᱱᱛᱟᱲᱤ", "script": "Olck", "noto_font": "Noto Sans Ol Chiki", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "sd", "name": "Sindhi", "native_name": "سنڌي", "script": "Arab", "noto_font": "Noto Naskh Arabic", "direction": "rtl", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "ta", "name": "Tamil", "native_name": "தமிழ்", "script": "Taml", "noto_font": "Noto Sans Tamil", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "te", "name": "Telugu", "native_name": "తెలుగు", "script": "Telu", "noto_font": "Noto Sans Telugu", "direction": "ltr", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "ur", "name": "Urdu", "native_name": "اردو", "script": "Arab", "noto_font": "Noto Nastaliq Urdu", "direction": "rtl", "scheduled": true, "gemini_asr_tested": false, "gemini_tts_supported": false },
+    { "code": "en", "name": "English", "native_name": "English", "script": "Latn", "noto_font": "Noto Sans", "direction": "ltr", "scheduled": false, "gemini_asr_tested": false, "gemini_tts_supported": false }
+  ]
+}
