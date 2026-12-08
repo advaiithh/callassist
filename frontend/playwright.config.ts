@@ -27,13 +27,15 @@ export default defineConfig({
       command: `${python} manage.py runserver 127.0.0.1:8000 --noreload`,
       cwd: '../backend',
       url: 'http://127.0.0.1:8000/api/health/',
-      env: { AI_MODE: 'fake', DJANGO_DEBUG: '1' },
+      env: { AI_MODE: 'fake', AUTH_MODE: 'fake', DATA_BACKEND: 'memory', DJANGO_DEBUG: '1' },
       reuseExistingServer: !isCI,
       timeout: 60_000,
     },
     {
       command: 'npm run dev',
       url: 'http://localhost:5173',
+      // Force the offline demo sign-in, whatever the local .env says.
+      env: { VITE_AUTH_MODE: 'fake' },
       reuseExistingServer: !isCI,
       timeout: 60_000,
     },

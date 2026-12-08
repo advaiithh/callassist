@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// CallAssist AI Firestore security rules.
+//
+// The Django API (Firebase Admin SDK) is the only writer. Admin access bypasses
+// these rules, so the API can validate every write and compute deadlines.
+// Browsers never write directly: that stops anyone from hand-editing a
+// deadline or a status. A signed-in user may read only their own documents;
+// everything else is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/{document=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

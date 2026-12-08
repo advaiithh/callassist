@@ -41,7 +41,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]
 "scripts/**" = ["T201"]
 "core/settings_test.py" = ["F401", "F403"]
 
@@ -62,6 +62,11 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 [tool.django-stubs]
 django_settings_module = "core.settings_test"
 
+[[tool.mypy.overrides]]
+# Google/Firebase SDKs ship without complete type information.
+module = ["firebase_admin.*", "google.cloud.*", "google.auth.*", "google.api_core.*"]
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "core.settings_test"
@@ -70,13 +75,22 @@ pythonpath = ["."]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config", "-ra"]
 xfail_strict = true
-filterwarnings = ["error"]
+markers = [
+    "emulator: needs the Firestore emulator (run through `make test-backend`, which starts it)",
+]
+filterwarnings = [
+    "error",
+    # grpcio is held at 1.76 for Windows Smart App Control (DECISIONS.md, D-004/D-024).
+    "ignore:.*does not support Post-Quantum Cryptography:FutureWarning",
+    # google-crc32c falls back to pure Python when its C extension is blocked; harmless here.
+    "ignore:.*pure python implementation:RuntimeWarning",
+]
 
 # ---------------------------------------------------------------------------- coverage
 [tool.coverage.run]
 branch = true
 # Add each package here once it contains code.
-source = ["core", "scripts"]
+source = ["accounts", "cases", "core", "scripts"]
 
 [tool.coverage.report]
 fail_under = 85

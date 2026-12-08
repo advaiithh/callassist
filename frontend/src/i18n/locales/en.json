@@ -3,6 +3,16 @@
     "name": "CallAssist AI",
     "tagline": "Speak your problem in your own language. Get a correctly drafted grievance or RTI application, and never miss a deadline."
   },
+  "nav": {
+    "label": "Main",
+    "skip": "Skip to content",
+    "cases": "My cases",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
   "home": {
     "statusHeading": "System status",
     "backendChecking": "Backend: checking…",
@@ -12,6 +22,42 @@
     "version": "Version: {{version}}",
     "retry": "Try again",
     "earlyBuild": "This is an early build. Voice drafting, deadline tracking and appeals arrive in the next phases."
+  },
+  "signin": {
+    "heading": "Sign in",
+    "intro": "Sign in to save your cases and get deadline reminders.",
+    "demoNotice": "Demo mode: no real account is created and nothing leaves this computer.",
+    "google": "Continue with Google",
+    "demo": "Sign in to the demo",
+    "guest": "Continue without an account",
+    "guestNote": "Without an account you can draft, but your cases are lost when you sign out.",
+    "emailHeading": "Or use your email",
+    "email": "Email",
+    "password": "Password (at least 6 characters)",
+    "emailSubmit": "Sign in with email",
+    "register": "Create an account",
+    "failed": "We could not sign you in. Check your details and try again."
+  },
+  "cases": {
+    "heading": "My cases",
+    "addSample": "Add a sample case",
+    "sampleTitle": "Sample RTI: road repair spending",
+    "empty": "You have no cases yet.",
+    "loadFailed": "We could not load your cases. Please try again.",
+    "createFailed": "We could not create the case. Please try again.",
+    "created": "created {{date}}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{title}}",
+    "confirmDelete": "Delete this case for good?",
+    "confirmYes": "Yes, delete",
+    "confirmNo": "No, keep it"
+  },
+  "caseKind": {
+    "grievance": "Grievance",
+    "cpgrams_appeal": "CPGRAMS appeal",
+    "rti_application": "RTI application",
+    "first_appeal": "RTI first appeal",
+    "second_appeal": "RTI second appeal"
   },
   "footer": {
     "disclaimer": "CallAssist AI is a drafting aid, not legal advice. Always check the authority and the dates before you file."

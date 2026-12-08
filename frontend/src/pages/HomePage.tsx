@@ -3,36 +3,30 @@ import { useTranslation } from 'react-i18next';
 
 import { useHealth } from '../lib/health';
 
-/** Placeholder landing page: product promise plus a live backend status check. */
+/** Landing page: the product promise plus a live backend status check. */
 export function HomePage(): JSX.Element {
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-10">
+    <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">{t('app.name')}</h1>
         <p className="mt-3 text-lg leading-relaxed text-slate-700">{t('app.tagline')}</p>
       </header>
 
-      <main>
-        <section
-          aria-labelledby="status-heading"
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      <section
+        aria-labelledby="status-heading"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2
+          id="status-heading"
+          className="text-sm font-semibold uppercase tracking-wide text-slate-600"
         >
-          <h2
-            id="status-heading"
-            className="text-sm font-semibold uppercase tracking-wide text-slate-600"
-          >
-            {t('home.statusHeading')}
-          </h2>
-          <BackendStatus />
-        </section>
-        <p className="mt-6 text-slate-700">{t('home.earlyBuild')}</p>
-      </main>
-
-      <footer className="mt-auto border-t border-slate-200 pt-4 text-sm text-slate-600">
-        {t('footer.disclaimer')}
-      </footer>
+          {t('home.statusHeading')}
+        </h2>
+        <BackendStatus />
+      </section>
+      <p className="text-slate-700">{t('home.earlyBuild')}</p>
     </div>
   );
 }

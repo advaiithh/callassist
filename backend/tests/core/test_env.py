@@ -7,6 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from core.env import (
     DEV_SECRET_KEY,
+    ensure_safe_for_production,
     env_bool,
     env_choice,
     env_list,
@@ -102,6 +103,22 @@ class TestEnvChoice:
 
         with pytest.raises(ImproperlyConfigured, match="fake, live"):
             env_choice(VAR, ("fake", "live"), default="fake")
+
+
+class TestEnsureSafeForProduction:
+    def test_demo_modes_are_fine_in_debug(self) -> None:
+        ensure_safe_for_production(debug=True, auth_mode="fake", data_backend="memory")
+
+    def test_real_modes_are_fine_in_production(self) -> None:
+        ensure_safe_for_production(debug=False, auth_mode="firebase", data_backend="firestore")
+
+    def test_fake_auth_is_refused_in_production(self) -> None:
+        with pytest.raises(ImproperlyConfigured, match="AUTH_MODE=fake"):
+            ensure_safe_for_production(debug=False, auth_mode="fake", data_backend="firestore")
+
+    def test_memory_backend_is_refused_in_production(self) -> None:
+        with pytest.raises(ImproperlyConfigured, match="DATA_BACKEND=memory"):
+            ensure_safe_for_production(debug=False, auth_mode="firebase", data_backend="memory")
 
 
 class TestResolveSecretKey:

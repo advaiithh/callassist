@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from django.urls import path
+from django.urls import include, path
 
 from core.views import HealthView
 
 urlpatterns = [
     path("api/health/", HealthView.as_view(), name="health"),
+    path("", include("accounts.urls")),
+    path("", include("cases.urls")),
 ]
 
 handler404 = "core.views.not_found"

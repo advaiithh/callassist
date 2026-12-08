@@ -3,12 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { HomePage } from '../../src/pages/HomePage';
-import { HEALTHY, jsonResponse, renderWithProviders } from './helpers';
+import { HEALTHY, jsonResponse, mockApi, renderApp, renderWithProviders } from './helpers';
 
 describe('HomePage', () => {
   it('shows the backend status reported by /api/health/', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(HEALTHY));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = mockApi({ 'GET /api/health/': () => jsonResponse(HEALTHY) });
 
     renderWithProviders(<HomePage />);
 
@@ -47,19 +46,21 @@ describe('HomePage', () => {
   });
 
   it('treats an unexpected response as unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 'down' })));
+    mockApi({ 'GET /api/health/': () => jsonResponse({ status: 'down' }) });
 
     renderWithProviders(<HomePage />);
 
     expect(await screen.findByText('Backend: not reachable right now')).toBeInTheDocument();
   });
 
-  it('shows the product name and the drafting-aid disclaimer', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(HEALTHY)));
+  it('sits inside the layout with navigation and the drafting-aid disclaimer', async () => {
+    mockApi({ 'GET /api/health/': () => jsonResponse(HEALTHY) });
 
-    renderWithProviders(<HomePage />);
+    renderApp();
 
     expect(screen.getByRole('heading', { level: 1, name: 'CallAssist AI' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByText(/drafting aid, not legal advice/i)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 });

@@ -99,3 +99,41 @@ Three parallel jobs (backend, frontend, e2e) with pip, npm and Playwright-browse
 
 ### D-023 · Pre-commit scope
 The hooks are file hygiene, private-key detection, ruff, ESLint and Prettier. mypy and the test suites are too slow to run on every commit; `make check` and CI run them.
+
+## Phase 1
+
+### D-024 · More version holds for Smart App Control
+The same block as D-004 hit two more brand-new native binaries, so both are held at the newest release that loads:
+- **grpcio and grpcio-status at 1.76.** Firestore's client needs grpcio, and grpcio 1.86's `cygrpc` DLL is blocked. google-api-core warns that grpcio < 1.83 lacks post-quantum TLS and will be required from April 2027, so this pin must be lifted before then. Test this on the owner's PC first.
+- **Vite at exactly 8.4.1, in both npm packages.** Vite 8.4.2 brings rolldown 1.4.0, whose native binding is blocked; 8.4.1 (rolldown 1.3.4) loads.
+
+The tests ignore the two warnings this causes: grpcio's post-quantum notice, and google-crc32c's pure-Python fallback.
+
+### D-025 · Demo modes for sign-in and storage
+Two settings make the whole app usable offline with no accounts, which section 9 asks for:
+- `AUTH_MODE=fake` accepts `Bearer test:<uid>`.
+- `DATA_BACKEND=memory` keeps data in process.
+
+The frontend switches to a matching demo sign-in whenever no Firebase web config is set. `core.env.ensure_safe_for_production` refuses both modes whenever `DJANGO_DEBUG` is off, so neither can ever run in production by mistake. Production values are `AUTH_MODE=firebase` and `DATA_BACKEND=firestore`.
+
+### D-026 · Firestore rules are stricter than "read and write your own"
+Section 8 asks that users "read and write only their own documents". The rules let a signed-in user **read** their own documents but **write nothing**. The Django API, through the Admin SDK, is the only writer, so a browser can never hand-edit a deadline or a status, and the API stays the single place that validates data. The frontend never talks to Firestore directly, so nothing is lost. 13 emulator tests cover the rules.
+
+### D-027 · How the Firestore emulator fits into the tests
+- **Tooling package:** firebase-tools, the rules tests and their dependencies live in a small `firebase/` npm package, so the frontend stays lean. `firebase.json` stays at the repo root for Hosting (Phase 12).
+- **Backend tests:** `make test-backend` runs the whole suite under `firebase emulators:exec`, so the Firestore half of the repository contract tests, and the coverage gate, always run against a real Firestore.
+- **Quick runs:** `make test-backend-fast`, or a bare `pytest`, deselects the `emulator` tests (deselected, not skipped) for quick feedback without Java.
+
+### D-028 · Endpoints for personal details
+`POST /api/me/personal/` and `GET`/`PUT /api/me/personal/{id}/` were added now, though the "Your details" form arrives in Phase 6, because the storage layer is part of Phase 1. A case points to them through `personal_ref`, which may be empty until the citizen fills in the form; section 7 shows it as a plain `str`.
+
+### D-029 · Timestamps
+- **One format:** every stored datetime uses one fixed-width UTC format (`2026-12-08T08:30:04.000123Z`), so Firestore's string ordering equals time ordering.
+- **No repeats:** `core.timeutil.utc_now()` never returns the same value twice in a process. Windows' clock can tick in ~15 ms steps, so without this two cases created back to back could be listed in the wrong order.
+
+### D-030 · Frontend: React Router 7 and zod
+- **React Router 7:** React Router 8 requires React 19, while the stack fixes React 18. Router 7 supports React 18 and has the same API.
+- **zod:** API responses are now validated with zod schemas instead of hand-written type guards. It's the most widely used option, and later phases validate much larger payloads (extractions, drafts).
+
+### D-031 · No Django user table
+`FirebaseUser` is a small frozen dataclass with `uid`, `sign_in_provider` and `is_authenticated`. Users are identified only by their Firebase uid. A request for another user's case returns 404, never 403, so the API never confirms that someone else's case exists.

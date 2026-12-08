@@ -14,7 +14,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from core.env import env_bool, env_choice, env_list, env_str, resolve_secret_key
+from core.env import (
+    ensure_safe_for_production,
+    env_bool,
+    env_choice,
+    env_list,
+    env_str,
+    resolve_secret_key,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent
@@ -26,6 +33,8 @@ DEBUG = env_bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = resolve_secret_key(env_str("DJANGO_SECRET_KEY"), debug=DEBUG)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
+# Domain packages (accounts, cases, legal, ai, ...) are plain Python packages:
+# they have no Django models or migrations, so they are not registered here.
 INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
@@ -57,12 +66,28 @@ AI_MODES = ("fake", "live")
 #: ``fake`` serves deterministic fixtures and needs no keys; ``live`` calls Gemini/Groq.
 AI_MODE = env_choice("AI_MODE", AI_MODES, default="fake")
 
+# --------------------------------------------------------------------------- auth and data
+AUTH_MODES = ("firebase", "fake")
+#: ``firebase`` verifies real ID tokens; ``fake`` accepts ``test:<uid>`` (DEBUG only).
+AUTH_MODE = env_choice("AUTH_MODE", AUTH_MODES, default="firebase")
+
+DATA_BACKENDS = ("firestore", "memory")
+#: ``firestore`` is durable; ``memory`` is for tests and the offline demo (DEBUG only).
+DATA_BACKEND = env_choice("DATA_BACKEND", DATA_BACKENDS, default="firestore")
+
+ensure_safe_for_production(debug=DEBUG, auth_mode=AUTH_MODE, data_backend=DATA_BACKEND)
+
+FIREBASE_PROJECT_ID = env_str("FIREBASE_PROJECT_ID")
+#: Full service-account JSON (production) or a path to the file (local).
+FIREBASE_SERVICE_ACCOUNT_JSON = env_str("FIREBASE_SERVICE_ACCOUNT_JSON")
+USE_FIRESTORE_EMULATOR = env_bool("USE_FIRESTORE_EMULATOR", default=False)
+FIRESTORE_EMULATOR_HOST = env_str("FIRESTORE_EMULATOR_HOST", "localhost:8080")
+
 # --------------------------------------------------------------------------- API
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    # Firebase ID-token authentication arrives in Phase 1.
-    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.auth.FirebaseAuthentication"],
     # Deny by default: public views (such as /api/health/) must opt out explicitly.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     # No django.contrib.auth: anonymous requests carry no user object at all.

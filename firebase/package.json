@@ -1,0 +1,26 @@
+{
+  "name": "callassist-firebase",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Firebase tooling for CallAssist AI: emulators, Firestore security rules and their tests.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-callassist \"vitest run\"",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^24.19.4",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.38.1",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "vite": "8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

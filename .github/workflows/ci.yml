@@ -20,9 +20,9 @@ env:
 
 jobs:
   backend:
-    name: Backend · lint and tests
+    name: Backend · lint, tests, Firestore emulator and rules
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -32,14 +32,35 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      # The Firestore emulator is a Java program.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Firebase emulator downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('firebase/package-lock.json') }}
+
       - name: Install
-        run: make setup-backend
+        run: make setup-backend setup-firebase
 
-      - name: Lint (ruff, ruff format, mypy)
-        run: make lint-backend
+      - name: Lint (ruff, ruff format, mypy, rules tests typecheck)
+        run: make lint-backend lint-firebase
 
-      - name: Test with coverage
+      - name: Test with coverage (in-memory + Firestore emulator)
         run: make test-backend
+
+      - name: Firestore security rules
+        run: make test-rules
 
       - name: Upload coverage report
         if: always()

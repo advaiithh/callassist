@@ -4,7 +4,7 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 0 of 12 (scaffold).** The toolchain, CI and a health-checked skeleton are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 1 of 12 done.** Firebase sign-in, consent records and case storage (Firestore, with an in-memory demo mode) are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 
@@ -25,7 +25,7 @@ Filing is only the first step. The government's Samadhan Didi chatbot (launched 
 
 ## Quick start
 
-**Prerequisites:** Python 3.12, Node.js 24, Git and GNU make.
+**Prerequisites:** Python 3.12, Node.js 24, Git, GNU make, and Java 21 (only for the Firestore emulator used by `make test-backend` and `make test-rules`).
 
 On Windows, install make with:
 

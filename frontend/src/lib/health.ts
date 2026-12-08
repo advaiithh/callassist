@@ -1,31 +1,25 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { z } from 'zod';
 
-import { getJson } from './api';
-
-export type AiMode = 'fake' | 'live';
+import { apiRequest } from './api';
 
 /** Body of `GET /api/health/`. */
-export interface Health {
-  status: 'ok';
-  ai_mode: AiMode;
-  version: string;
-}
+export const healthSchema = z.object({
+  status: z.literal('ok'),
+  ai_mode: z.enum(['fake', 'live']),
+  version: z.string(),
+});
+
+export type Health = z.infer<typeof healthSchema>;
+export type AiMode = Health['ai_mode'];
 
 /** Runtime check that a value is a healthy `/api/health/` response. */
 export function isHealth(value: unknown): value is Health {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const candidate = value as Record<string, unknown>;
-  return (
-    candidate.status === 'ok' &&
-    (candidate.ai_mode === 'fake' || candidate.ai_mode === 'live') &&
-    typeof candidate.version === 'string'
-  );
+  return healthSchema.safeParse(value).success;
 }
 
 export function fetchHealth(signal: AbortSignal): Promise<Health> {
-  return getJson('/api/health/', isHealth, { signal });
+  return apiRequest('/api/health/', healthSchema, { signal });
 }
 
 export const healthQueryKey = ['health'] as const;

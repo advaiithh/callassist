@@ -101,6 +101,7 @@ types-pyyaml==6.0.12.20261206
     #   djangorestframework-stubs
 typing-extensions==4.16.0
     # via
+    #   -c requirements.txt
     #   django-stubs
     #   django-stubs-ext
     #   djangorestframework-stubs

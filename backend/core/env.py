@@ -65,6 +65,23 @@ def env_choice(name: str, choices: Sequence[str], *, default: str) -> str:
     return value
 
 
+def ensure_safe_for_production(*, debug: bool, auth_mode: str, data_backend: str) -> None:
+    """Refuse demo-only modes outside DEBUG.
+
+    ``AUTH_MODE=fake`` accepts unsigned ``test:<uid>`` tokens and
+    ``DATA_BACKEND=memory`` loses every case on restart; neither may run in
+    production.
+    """
+    if debug:
+        return
+    if auth_mode == "fake":
+        msg = "AUTH_MODE=fake is for tests and local demos only; it is refused when DEBUG is off."
+        raise ImproperlyConfigured(msg)
+    if data_backend == "memory":
+        msg = "DATA_BACKEND=memory loses data on restart; it is refused when DEBUG is off."
+        raise ImproperlyConfigured(msg)
+
+
 def resolve_secret_key(raw: str, *, debug: bool) -> str:
     """Return the signing key, refusing placeholder values outside DEBUG."""
     if raw not in PLACEHOLDER_SECRET_KEYS:

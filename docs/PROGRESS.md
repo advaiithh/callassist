@@ -41,7 +41,45 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 - **The owner's `gh` login lacks the `workflow` permission**, so GitHub refuses pushes that add or change files under `.github/workflows/`. The first push went through Git Credential Manager instead (`git -c credential.https://github.com.helper= -c credential.https://github.com.helper=manager push`). Phase 8's `reminders.yml` needs the same route, or a `gh` login that includes `workflow`.
 - **CI logs a harmless "Unable to reserve cache" warning** when the parallel jobs race to save the same pip/npm cache key; the first job saves it.
 
-### Manual checks for the owner
+### Manual checks for the owner (Phase 0)
 1. Run `make setup`, then `make dev`. Open http://localhost:5173 and confirm **"Backend: ok"**, with the version now showing the commit's short SHA.
 2. Read `docs/PLAN.md` and `docs/DECISIONS.md`, and say if any default should change.
 3. Choose a license for the public repo (see PLAN, open question 1).
+
+## Phase 1: auth, consent and the data layer · 2026-12-08
+
+### Built
+- **Sign-in:** `accounts/auth.py` is a DRF authentication class that verifies Firebase ID tokens with firebase-admin. `FakeFirebaseVerifier` accepts `Bearer test:<uid>` for tests and the offline demo; it is refused when DEBUG is off (D-025).
+- **Data layer:**
+  - `cases/models.py` holds the Pydantic contracts from section 7: `Case`, `Drafts`, `CaseEvent`, `CaseCreate` and `CaseUpdate`. `CaseUpdate` has no `deadlines`, `status` or `events` fields, so those can never be typed by hand.
+  - `cases/repository.py` has a `UserDataRepository` protocol with `InMemoryCaseRepository` and `FirestoreCaseRepository`. Collections are `users/{uid}/cases`, `users/{uid}/personal` and `users/{uid}/consents`.
+- **Endpoints:**
+  - `GET/POST /api/cases/` and `GET/PATCH/DELETE /api/cases/{id}/`
+  - `GET/POST /api/consent/`
+  - `POST /api/me/personal/` and `GET/PUT /api/me/personal/{id}/`
+  - `DELETE /api/me/`
+- **Firestore security rules:** owner-read-only, and no browser writes (D-026). They live in `firebase/firestore.rules`, with a `firebase/` tooling package for the emulator and the rules tests (D-027).
+- **Frontend:**
+  - Firebase Auth with Google, email/password and anonymous guest sign-in, loaded lazily. An offline demo sign-in is used when Firebase isn't configured.
+  - The API client attaches the ID token and validates every response with zod.
+  - React Router with sign-in and My cases pages (add a sample case, delete with confirmation), plus a shared layout with a skip link, navigation and the disclaimer.
+- **Privacy boundary:** an architecture test that fails if anything in `backend/ai/` imports `accounts`/`cases.repository` or mentions `personal` in code.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, ruff format, mypy strict (50 files) · ESLint · Prettier · tsc · firebase/ typecheck and Prettier |
+| Backend tests (`make test-backend`, with the Firestore emulator) | ✅ 166 passed · coverage **100%** overall, so ≥ 85% on `accounts/` and `cases/` |
+| Repository contract tests | ✅ 11 tests × 2 backends (in-memory and Firestore emulator) |
+| Firestore rules tests | ✅ 13 passed |
+| Frontend unit tests | ✅ 59 passed · coverage **96%** of `src/lib`, `src/pages`, `src/components` |
+| Playwright e2e | ✅ 10 passed (desktop + Pixel 7): health, sign-in redirect, create → reload → delete a case, axe scans of three pages |
+
+### Known issues
+- **grpcio is held at 1.76 and Vite at 8.4.1** because of Smart App Control (D-024). The grpcio pin must be lifted before April 2027.
+- **Real Google sign-in is untested end to end** until a Firebase project exists. Both sides are unit-tested, with firebase-admin and the Firebase JS SDK mocked.
+
+### Manual checks for the owner (Phase 1)
+1. Create a Firebase project on the Spark plan. Enable Authentication (Google, Email/Password, Anonymous) and Firestore, and **don't** enable Storage.
+2. Put the web config in `frontend/.env.local` (`VITE_FIREBASE_*`). In `.env`, set `AUTH_MODE=firebase`, `FIREBASE_PROJECT_ID`, and `FIREBASE_SERVICE_ACCOUNT_JSON` (the path to the downloaded key).
+3. Then: `make dev` → sign in with Google → add a sample case → see it in the Firebase console → **Sign out**, then `DELETE /api/me/` (the in-app "Delete my data" button arrives in Phase 10) → confirm the documents are gone.

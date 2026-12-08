@@ -18,31 +18,40 @@ endif
 
 SMOKE_URL ?= http://127.0.0.1:8000
 
+# firebase-tools from the firebase/ package, run through node so the same line
+# works in cmd and sh. The Firestore emulator needs Java 11+.
+FIREBASE := node ../firebase/node_modules/firebase-tools/lib/bin/firebase.js
+FIRESTORE_EMULATOR := $(FIREBASE) emulators:exec --only firestore --project demo-callassist
+PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
+
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-backend setup-frontend setup-browsers hooks \
+.PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers hooks \
         dev dev-backend dev-frontend \
-        test test-backend test-frontend test-e2e \
-        lint lint-backend lint-frontend format check lock smoke eval deploy
+        test test-backend test-backend-fast test-rules test-frontend test-e2e \
+        lint lint-backend lint-frontend lint-firebase format check lock smoke eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
 help:
 	$(info Usage: make <target>)
 	$(info $(empty))
-	$(info $(empty)  setup    install everything: backend venv, npm packages, Chromium, git hooks)
-	$(info $(empty)  dev      run Django on :8000 and Vite on :5173 together)
-	$(info $(empty)  test     backend tests + coverage, frontend unit tests, Playwright e2e)
-	$(info $(empty)  lint     ruff, ruff format, mypy, ESLint, Prettier, tsc)
-	$(info $(empty)  format   auto-fix formatting in backend and frontend)
-	$(info $(empty)  check    lint, then test)
-	$(info $(empty)  smoke    health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
-	$(info $(empty)  lock     re-pin backend dependencies with pip-tools)
-	$(info $(empty)  eval     evaluation harness (Phase 11))
-	$(info $(empty)  deploy   deployment (Phase 12))
+	$(info $(empty)  setup              install everything: backend venv, npm packages, Chromium, git hooks)
+	$(info $(empty)  dev                run Django on :8000 and Vite on :5173 together)
+	$(info $(empty)  test               every automated test: backend, rules, frontend, Playwright)
+	$(info $(empty)  test-backend       backend tests + coverage, with the Firestore emulator (needs Java))
+	$(info $(empty)  test-backend-fast  backend tests without the emulator, no coverage gate)
+	$(info $(empty)  test-rules         Firestore security-rules tests on the emulator)
+	$(info $(empty)  lint               ruff, ruff format, mypy, ESLint, Prettier, tsc)
+	$(info $(empty)  format             auto-fix formatting everywhere)
+	$(info $(empty)  check              lint, then test)
+	$(info $(empty)  smoke              health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
+	$(info $(empty)  lock               re-pin backend dependencies with pip-tools)
+	$(info $(empty)  eval               evaluation harness (Phase 11))
+	$(info $(empty)  deploy             deployment (Phase 12))
 	@exit 0
 
 # --------------------------------------------------------------------- setup
-setup: setup-backend setup-frontend setup-browsers hooks
+setup: setup-backend setup-frontend setup-firebase setup-browsers hooks
 
 setup-backend:
 	cd backend && $(PYTHON_BOOT) -m venv .venv
@@ -52,6 +61,9 @@ setup-backend:
 
 setup-frontend:
 	cd frontend && npm ci --no-fund --no-audit
+
+setup-firebase:
+	cd firebase && npm ci --no-fund --no-audit
 
 setup-browsers:
 	cd frontend && npx playwright install chromium
@@ -71,10 +83,16 @@ dev-frontend:
 	cd frontend && npm run dev
 
 # --------------------------------------------------------------------- test
-test: test-backend test-frontend test-e2e
+test: test-backend test-rules test-frontend test-e2e
 
 test-backend:
-	cd backend && $(VENV_PY) -m pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
+	cd backend && $(FIRESTORE_EMULATOR) "$(VENV_PY) $(PYTEST_COV)"
+
+test-backend-fast:
+	cd backend && $(VENV_PY) -m pytest
+
+test-rules:
+	cd firebase && npm test
 
 test-frontend:
 	cd frontend && npm run test
@@ -83,7 +101,7 @@ test-e2e:
 	cd frontend && npm run test:e2e
 
 # --------------------------------------------------------------------- lint
-lint: lint-backend lint-frontend
+lint: lint-backend lint-frontend lint-firebase
 
 lint-backend:
 	cd backend && $(VENV_PY) -m ruff check .
@@ -95,10 +113,15 @@ lint-frontend:
 	cd frontend && npm run format:check
 	cd frontend && npm run typecheck
 
+lint-firebase:
+	cd firebase && npm run typecheck
+	cd firebase && npm run format:check
+
 format:
 	cd backend && $(VENV_PY) -m ruff check --fix-only .
 	cd backend && $(VENV_PY) -m ruff format .
 	cd frontend && npm run format
+	cd firebase && npm run format
 
 check: lint test
 

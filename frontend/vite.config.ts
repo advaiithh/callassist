@@ -22,7 +22,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       provider: 'v8',
-      include: ['src/lib/**', 'src/pages/**'],
+      include: ['src/lib/**', 'src/pages/**', 'src/components/**'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
