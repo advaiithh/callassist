@@ -22,9 +22,10 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 - **CI:** `.github/workflows/ci.yml` runs three parallel jobs: backend lint and tests, frontend lint/tests/build, and a Playwright smoke test against real Django + Vite. Dependencies and browsers are cached.
 - **Docs:** PLAN, DECISIONS (D-001 to D-023), ARCHITECTURE (Mermaid), PRIVACY (principles) and README.
 
-### Results (local, Windows 11)
+### Results (local on Windows 11, and GitHub Actions on Ubuntu)
 | Check | Result |
 |---|---|
+| **GitHub Actions CI** | ✅ [run 48020148579](https://github.com/advaiithh/callassist/actions/runs/48020148579). Backend: lint + 57 passed, 100% coverage (31 s). Frontend: lint + 21 passed, 100% coverage, build (17 s). E2E: 4 passed (1 min 10 s) |
 | `make lint` | ✅ ruff, ruff format, mypy (27 files) · ESLint · Prettier · `tsc -b` all clean |
 | Backend tests | ✅ 57 passed · coverage **100%** (gate: 85%) |
 | Frontend unit tests | ✅ 21 passed · coverage **100%** of `src/lib` and `src/pages` (gate: 80%) |
@@ -37,8 +38,10 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 - **Windows Smart App Control** blocks venv `.exe` launchers and mypy ≥ 1.19's `librt`. Tools run as `python -m …`, and mypy is pinned to 1.18.x (D-004).
 - **The repo sits inside OneDrive**, so `node_modules/` and `.venv/` get synced (D-002).
 - **`eslint-plugin-jsx-a11y` waits for ESLint 10 support.** axe-core in Playwright covers accessibility meanwhile (D-014).
+- **The owner's `gh` login lacks the `workflow` permission**, so GitHub refuses pushes that add or change files under `.github/workflows/`. The first push went through Git Credential Manager instead (`git -c credential.https://github.com.helper= -c credential.https://github.com.helper=manager push`). Phase 8's `reminders.yml` needs the same route, or a `gh` login that includes `workflow`.
+- **CI logs a harmless "Unable to reserve cache" warning** when the parallel jobs race to save the same pip/npm cache key; the first job saves it.
 
 ### Manual checks for the owner
-1. Run `make setup` (only `make hooks` and `.env` creation are new for this checkout), then `make dev`. Open http://localhost:5173 and confirm **"Backend: ok"**.
+1. Run `make setup`, then `make dev`. Open http://localhost:5173 and confirm **"Backend: ok"**, with the version now showing the commit's short SHA.
 2. Read `docs/PLAN.md` and `docs/DECISIONS.md`, and say if any default should change.
 3. Choose a license for the public repo (see PLAN, open question 1).
