@@ -230,3 +230,37 @@ Gemini TTS is used only for languages the live probe marked `gemini_tts_supporte
 - **End to end:** Playwright drives it with Chromium's fake microphone (`tests/fixtures/hindi_sample.wav`, a generated 3-second tone).
 - **Feedback while recording:** the level meter is decorative (`aria-hidden`); the "Listening… 0:12 of 1:00" status text carries the information for screen readers.
 - **Limit:** recording stops itself at 60 seconds and tells the citizen why.
+
+## Phase 5
+
+### D-051 · Where masked values live
+A session (`users/{uid}/sessions/{id}`) holds only masked turns and the masked extraction. The originals behind `[PHONE_0]` and the other placeholders live in their own document (`users/{uid}/vaults/{id}`), which is read only when the final draft is assembled. `DELETE /api/me/` erases both.
+
+### D-052 · The letter is translated with tokens in place of personal details
+The template is rendered with `[APPLICANT_NAME]`, `[APPLICANT_ADDRESS]`, `[APPLICANT_PHONE]` and `[APPLICANT_EMAIL]` tokens. The English letter with those tokens is what gets translated. The citizen's typed details, and the masked spoken values, replace the tokens only after the last AI call. The golden tests spy on every prompt and prove that no name, address, PIN, phone, email, spoken phone number or Aadhaar number ever reaches the model.
+
+### D-053 · Splitting an RTI by subject
+The `Extraction` schema gains an optional `subjects` list (title + items). When an RTI has two or more subjects, `/api/draft/` returns one draft per subject. Each draft is written from that subject's title and items only, never the shared summary, so subjects can't bleed into each other. The response is therefore always a `drafts` list, not the single object section 8 sketches.
+
+### D-054 · Turns, follow-ups and states
+- **Extraction input:** every turn is analysed together with the earlier ones (`Turn 1: …`), so a follow-up answer is understood in context.
+- **Follow-ups:** a field is asked about at most once, and at most 4 times in all; then the session moves to `CONFIRMING`.
+- **Drafting:** allowed from `CLARIFYING` too, because the citizen may skip questions. After drafting the session is `DRAFTED`, and further turns are refused with a plain message to start a new conversation.
+- **Excluded matters:** these end in `CONFIRMING` with `excluded: true` and the alternative channel. Drafting them is refused.
+
+### D-055 · Portal text
+- **RTI Online and state RTI portals:** `english_portal` is the "information sought" block (or the appeal grounds), run through `portal_ready()`.
+- **Grievance portals:** it is the subject, facts and relief without the 3,000-character rule, which BUILD_PROMPT states only for RTI Online.
+
+Personal details are never in the portal text, because the portals collect them in separate fields.
+
+### D-056 · Blanks the citizen fills in by hand
+Facts the conversation doesn't know are left as `____________` lines for the citizen to complete before signing:
+- the office address, the place,
+- the PIO's reply summary, appeal dates,
+- the applicant's details when none were saved.
+
+A warning lists missing personal details. Nothing is invented to fill a gap.
+
+### D-057 · The fake drafts from the facts it is given
+`FakeLLM` answers `draft_items` from the bullet lines of the facts block when there are any, and from the scenario otherwise. Fake-mode drafts therefore reflect what the citizen confirmed, including their edits, in the offline demo.

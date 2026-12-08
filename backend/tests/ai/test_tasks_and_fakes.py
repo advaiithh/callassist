@@ -92,7 +92,7 @@ class TestTasks:
         chosen, _llm = fake_providers()
 
         result = draft_items(
-            "RTI application", "Madurai Corporation", "repair of the road", providers=chosen
+            "RTI application", "Madurai Corporation", "road repair spending", providers=chosen
         )
 
         assert result.items[0].startswith("Certified copies")

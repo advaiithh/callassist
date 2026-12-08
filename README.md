@@ -4,7 +4,7 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 4 of 12 done.** Sign-in, case storage, a fully tested legal engine, a provider-agnostic AI layer and voice are in place. You can record in the browser (16 kHz WAV), get the transcript in your own script plus English, and hear text read back. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 5 of 12 done.** A voice conversation now ends in validated drafts. It masks personal data, extracts facts, routes to the right channel and asks up to four follow-ups. It then fills fixed legal templates, makes portal-safe text and translates, with personal details merged only on the server. Sign-in, case storage, the legal engine and voice are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 

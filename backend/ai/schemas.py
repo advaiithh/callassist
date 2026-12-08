@@ -54,6 +54,13 @@ class Entities(_Strict):
     offices: list[str] = Field(default_factory=list, max_length=20)
 
 
+class Subject(_Strict):
+    """One subject of an RTI request. Unrelated subjects become separate applications."""
+
+    title: str = Field(min_length=1, max_length=200)
+    information_sought: list[str] = Field(min_length=1, max_length=20)
+
+
 class Extraction(_Strict):
     """Classification and facts extracted from the citizen's (redacted) words."""
 
@@ -65,6 +72,8 @@ class Extraction(_Strict):
     authority_candidates: list[AuthorityPick] = Field(default_factory=list, max_length=3)
     entities: Entities = Field(default_factory=Entities)
     information_sought: list[str] = Field(default_factory=list, max_length=20)
+    #: RTI only: set when the citizen asks about more than one unrelated subject.
+    subjects: list[Subject] = Field(default_factory=list, max_length=5)
     grievance_facts: list[str] = Field(default_factory=list, max_length=20)
     missing_fields: list[str] = Field(default_factory=list, max_length=10)
     life_or_liberty: bool = False

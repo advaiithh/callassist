@@ -65,8 +65,13 @@ def default_responder(request: LLMRequest) -> str:
         )
         return json.dumps({"field": field, "question_en": question})
     if name == "draft_items.v1":
-        scenario = match_scenario(fenced_block(request.prompt, "FACTS"))
-        return json.dumps(scenario["draft"])
+        facts = fenced_block(request.prompt, "FACTS")
+        drafted = dict(match_scenario(facts)["draft"])
+        # Draft from the confirmed facts when there are any, as a real model would.
+        confirmed = [line[2:].strip() for line in facts.splitlines() if line.startswith("- ")]
+        if confirmed:
+            drafted["items"] = confirmed
+        return json.dumps(drafted)
     if name == "translate.v1":
         language = _line_value(
             request.prompt, "Translate the text between the markers from English into"

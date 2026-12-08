@@ -189,3 +189,33 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 ### Manual checks for the owner (Phase 4)
 1. With keys set (see Phase 3), run `backend\.venv\Scripts\python.exe -m scripts.probe_languages --write` from `backend/`, then commit the updated `legal/data/languages.json`.
 2. On a real Android phone over mobile data, record in at least 3 languages on `/talk`, and note the results here: language, did the transcript match, latency.
+
+## Phase 5: conversation engine · 2026-12-08
+
+### Built
+- **`conversation/models.py`:** the `Session` state machine (`COLLECTING → CLARIFYING (≤ 4) → CONFIRMING → DRAFTED`), storing masked turns only. Sessions and vaults are stored in both repositories, and `DELETE /api/me/` covers them.
+- **`conversation/engine.py`:**
+  - `analyze()` runs redact (with a vault across turns), extract (over all turns), route, then one follow-up question translated into the citizen's language.
+  - `draft()` has the LLM write the numbered items only, then fills the fixed template (with the fee statement, BPL exemption and blanks), builds the portal-safe text, translates, and restores personal data last.
+  - Warnings cover unconfirmed routes, unverified fees, life or liberty, missing details, the portal cut and removed characters.
+- **Endpoints:**
+  - `POST /api/analyze/`: returns session, extraction (values restored for display), channel, next question, and whether the matter is excluded.
+  - `POST /api/draft/`: returns drafts (one per RTI subject), channel, deep link, authority.
+- **Multi-subject RTIs:** split automatically. Excluded matters get an explanation and the alternative channel, and are never drafted.
+- **Fake data:** `ai/fake_data/scenarios.json` now holds the 25 golden scenarios (all request types and channels, three exclusions, Hindi and Tamil).
+- **`scripts/conversation_samples.py`:** `make conversation-samples` runs 5 conversations end to end. In fake mode it writes `docs/samples/fake/`, which is committed; with live keys it writes `docs/samples/live/`.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, ruff format, mypy strict (110 files) |
+| Backend tests | ✅ 614 passed (plus the emulator tests in `make test-backend`) |
+| **25 golden scenarios** | ✅ request type, channel, follow-up count, required section text, portal ≤ 3,000 allowed characters, **no personal data in any LLM prompt (spied)**, personal data present in the English and native letters, and 2 drafts for the multi-subject RTI |
+| Engine edge cases | ✅ 4-follow-up cap, translation only when not English, display restore vs masked storage, finished, foreign and unknown sessions, authority choice, BPL fee, blanks and warnings, portal cut, appeal templates |
+
+### Known issues
+- **Live samples need keys:** `docs/samples/live/` will be generated once keys are set (Phase 3 manual checks). The fake-mode samples are in `docs/samples/fake/`.
+
+### Manual checks for the owner (Phase 5)
+1. With keys set and `AI_MODE=live` in `.env`, run `make conversation-samples` and read `docs/samples/live/` as a citizen would. Remove any personal data before committing.
+2. When the Phase 6 UI exists, run 5 conversations by voice.

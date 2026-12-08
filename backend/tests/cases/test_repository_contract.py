@@ -13,12 +13,14 @@ import pytest
 
 from accounts.consent import ConsentIn
 from accounts.personal import PersonalDetails
-from cases.models import CaseCreate, CaseUpdate, apply_update
+from cases.models import CaseCreate, CaseUpdate, apply_update, new_id
 from cases.repository import (
     FirestoreCaseRepository,
     InMemoryCaseRepository,
     UserDataRepository,
 )
+from conversation.models import Session
+from core.timeutil import utc_now
 
 if TYPE_CHECKING:
     from google.cloud import firestore
@@ -111,11 +113,50 @@ class TestConsent:
         assert repo.latest_consent("u2") is None
 
 
+def _session(uid: str = "u1") -> Session:
+    now = utc_now()
+    return Session(id=new_id(), uid=uid, language="hi", turns=["my pension [PHONE_0]"],
+                   created_at=now, updated_at=now)  # fmt: skip
+
+
+class TestSessions:
+    def test_save_get_and_replace(self, repo: UserDataRepository) -> None:
+        session = _session()
+        repo.save_session(session)
+        assert repo.get_session("u1", session.id) == session
+
+        session.state = "CONFIRMING"
+        session.asked_fields.append("reference_number")
+        repo.save_session(session)
+
+        stored = repo.get_session("u1", session.id)
+        assert stored is not None
+        assert stored.state == "CONFIRMING"
+        assert stored.follow_ups == 1
+
+    def test_scoped_to_owner(self, repo: UserDataRepository) -> None:
+        session = _session()
+        repo.save_session(session)
+
+        assert repo.get_session("u2", session.id) is None
+
+    def test_vaults(self, repo: UserDataRepository) -> None:
+        assert repo.get_vault("u1", "s1") == {}
+
+        repo.save_vault("u1", "s1", {"[PHONE_0]": "9876543210"})
+
+        assert repo.get_vault("u1", "s1") == {"[PHONE_0]": "9876543210"}
+        assert repo.get_vault("u2", "s1") == {}
+
+
 class TestDeleteUser:
     def test_removes_everything_for_that_user_only(self, repo: UserDataRepository) -> None:
         case = repo.create_case("u1", NEW_CASE)
         record = repo.save_personal("u1", DETAILS)
         repo.add_consent("u1", ConsentIn(version="v1", language="hi"))
+        session = _session()
+        repo.save_session(session)
+        repo.save_vault("u1", session.id, {"[PHONE_0]": "9876543210"})
         other = repo.create_case("u2", NEW_CASE)
 
         repo.delete_user("u1")
@@ -124,6 +165,8 @@ class TestDeleteUser:
         assert repo.list_cases("u1") == []
         assert repo.get_personal("u1", record.id) is None
         assert repo.latest_consent("u1") is None
+        assert repo.get_session("u1", session.id) is None
+        assert repo.get_vault("u1", session.id) == {}
         assert repo.get_case("u2", other.id) == other
 
     def test_deleting_an_unknown_user_is_harmless(self, repo: UserDataRepository) -> None:

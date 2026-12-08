@@ -20,8 +20,13 @@ from ai.audio import InvalidAudioError, validate_wav
 from ai.errors import AIError
 from ai.speech import transcribe
 from ai.tts import MAX_SPEAK_CHARACTERS, speak
+from cases.repository import get_repository
+from conversation.engine import ConversationError, analyze, draft
 from core.api import ai_error_to_api, current_uid, parse_body
 from legal.data import find_language, load_languages
+from legal.router import Route
+
+SESSION_ID_PATTERN = r"^[0-9a-f]{32}$"
 
 #: Room for the multipart envelope around a full-length recording.
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
@@ -132,3 +137,121 @@ class LanguagesView(APIView):
             for language in load_languages()
         ]
         return Response({"languages": languages})
+
+
+def _route_json(chosen: Route) -> dict[str, object]:
+    return {
+        "channel": chosen.channel.value,
+        "reason": chosen.reason,
+        "portal_url": chosen.portal_url,
+        "body": chosen.body,
+        "confident": chosen.confident,
+    }
+
+
+class AnalyzeBody(BaseModel):
+    """Body of ``POST /api/analyze/``."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=5000)
+    language: str
+    english: str | None = Field(default=None, max_length=5000)
+    session_id: str | None = Field(default=None, pattern=SESSION_ID_PATTERN)
+
+
+class AnalyzeView(APIView):
+    """``POST /api/analyze/``: one conversation turn."""
+
+    parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
+
+    def post(self, request: Request) -> Response:
+        """Redact, extract, route, and ask at most one follow-up question."""
+        uid = current_uid(request)
+        body = parse_body(AnalyzeBody, request.data)
+        language = _require_language(body.language)
+        try:
+            result = analyze(
+                uid,
+                body.text,
+                language,
+                session_id=body.session_id,
+                english=body.english,
+                repository=get_repository(),
+            )
+        except ConversationError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        except AIError as exc:
+            raise ai_error_to_api(exc) from exc
+        question = result.next_question
+        return Response(
+            {
+                "session": {
+                    "id": result.session.id,
+                    "state": result.session.state,
+                    "follow_ups": result.session.follow_ups,
+                },
+                "extraction": result.extraction.model_dump(),
+                "channel": _route_json(result.route),
+                "next_question": (
+                    {"field": question.field, "text_en": question.text_en, "text": question.text}
+                    if question
+                    else None
+                ),
+                "excluded": result.excluded,
+            }
+        )
+
+
+class DraftBody(BaseModel):
+    """Body of ``POST /api/draft/``."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    session_id: str = Field(pattern=SESSION_ID_PATTERN)
+    personal_ref: str | None = Field(default=None, pattern=SESSION_ID_PATTERN)
+    authority: str | None = Field(default=None, max_length=200)
+
+
+class DraftView(APIView):
+    """``POST /api/draft/``: the final documents for a confirmed conversation."""
+
+    parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
+
+    def post(self, request: Request) -> Response:
+        """Write every draft (one per RTI subject) in English and the citizen's language."""
+        uid = current_uid(request)
+        body = parse_body(DraftBody, request.data)
+        try:
+            result = draft(
+                uid,
+                body.session_id,
+                personal_ref=body.personal_ref,
+                authority=body.authority,
+                repository=get_repository(),
+            )
+        except ConversationError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        except AIError as exc:
+            raise ai_error_to_api(exc) from exc
+        return Response(
+            {
+                "drafts": [
+                    {
+                        "title": item.title,
+                        "kind": item.kind,
+                        "english_portal": item.english_portal,
+                        "english_full": item.english_full,
+                        "native_full": item.native_full,
+                        "portal_length": item.portal_length,
+                        "needs_pdf_attachment": item.needs_pdf_attachment,
+                        "warnings": item.warnings,
+                    }
+                    for item in result.drafts
+                ],
+                "channel": _route_json(result.route),
+                "deep_link": result.route.portal_url,
+                "authority": result.authority,
+                "language": result.language,
+            }
+        )

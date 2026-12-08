@@ -23,13 +23,14 @@ from django.conf import settings
 from accounts.consent import ConsentIn, ConsentRecord, ConsentRepository
 from accounts.personal import PersonalDetails, PersonalRecord, PersonalRepository
 from cases.models import Case, CaseCreate, build_case, new_id
+from conversation.models import Session, SessionRepository
 from core.timeutil import utc_now as _now
 
 if TYPE_CHECKING:
     from google.cloud import firestore
 
 #: Every sub-collection under ``users/{uid}``; ``delete_user`` empties all of them.
-USER_COLLECTIONS = ("cases", "personal", "consents", "usage")
+USER_COLLECTIONS = ("cases", "personal", "consents", "usage", "sessions", "vaults")
 _DELETE_BATCH_SIZE = 400
 
 
@@ -57,7 +58,9 @@ class CaseRepository(Protocol):
         ...
 
 
-class UserDataRepository(CaseRepository, PersonalRepository, ConsentRepository, Protocol):
+class UserDataRepository(
+    CaseRepository, PersonalRepository, ConsentRepository, SessionRepository, Protocol
+):
     """Everything stored for a user, plus account deletion."""
 
     def delete_user(self, uid: str) -> None:
@@ -73,6 +76,8 @@ class InMemoryCaseRepository:
         self._cases: defaultdict[str, dict[str, Case]] = defaultdict(dict)
         self._personal: defaultdict[str, dict[str, PersonalRecord]] = defaultdict(dict)
         self._consents: defaultdict[str, list[ConsentRecord]] = defaultdict(list)
+        self._sessions: defaultdict[str, dict[str, Session]] = defaultdict(dict)
+        self._vaults: defaultdict[str, dict[str, dict[str, str]]] = defaultdict(dict)
 
     # cases -------------------------------------------------------------
     def create_case(self, uid: str, data: CaseCreate) -> Case:
@@ -128,12 +133,33 @@ class InMemoryCaseRepository:
             return None
         return max(records, key=lambda record: record.accepted_at).model_copy(deep=True)
 
+    # sessions ------------------------------------------------------------
+    def save_session(self, session: Session) -> Session:
+        with self._lock:
+            self._sessions[session.uid][session.id] = session.model_copy(deep=True)
+        return session
+
+    def get_session(self, uid: str, session_id: str) -> Session | None:
+        with self._lock:
+            session = self._sessions[uid].get(session_id)
+        return session.model_copy(deep=True) if session else None
+
+    def save_vault(self, uid: str, session_id: str, vault: dict[str, str]) -> None:
+        with self._lock:
+            self._vaults[uid][session_id] = dict(vault)
+
+    def get_vault(self, uid: str, session_id: str) -> dict[str, str]:
+        with self._lock:
+            return dict(self._vaults[uid].get(session_id, {}))
+
     # account -------------------------------------------------------------
     def delete_user(self, uid: str) -> None:
         with self._lock:
             self._cases.pop(uid, None)
             self._personal.pop(uid, None)
             self._consents.pop(uid, None)
+            self._sessions.pop(uid, None)
+            self._vaults.pop(uid, None)
 
 
 class FirestoreCaseRepository:
@@ -210,6 +236,27 @@ class FirestoreCaseRepository:
         for snapshot in query.stream():
             return ConsentRecord.model_validate(snapshot.to_dict() or {})
         return None
+
+    # sessions ------------------------------------------------------------
+    def save_session(self, session: Session) -> Session:
+        self._collection(session.uid, "sessions").document(session.id).set(
+            session.model_dump(mode="json")
+        )
+        return session
+
+    def get_session(self, uid: str, session_id: str) -> Session | None:
+        snapshot = self._collection(uid, "sessions").document(session_id).get()
+        if not snapshot.exists:
+            return None
+        return Session.model_validate(snapshot.to_dict() or {})
+
+    def save_vault(self, uid: str, session_id: str, vault: dict[str, str]) -> None:
+        self._collection(uid, "vaults").document(session_id).set({"values": dict(vault)})
+
+    def get_vault(self, uid: str, session_id: str) -> dict[str, str]:
+        snapshot = self._collection(uid, "vaults").document(session_id).get()
+        values = (snapshot.to_dict() or {}).get("values", {}) if snapshot.exists else {}
+        return {str(key): str(value) for key, value in values.items()}
 
     # account -------------------------------------------------------------
     def delete_user(self, uid: str) -> None:

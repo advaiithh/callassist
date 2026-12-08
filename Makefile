@@ -28,7 +28,7 @@ PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-repor
 .PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers hooks \
         dev dev-backend dev-frontend \
         test test-backend test-backend-fast test-rules test-frontend test-e2e \
-        lint lint-backend lint-frontend lint-firebase format check lock smoke smoke-health samples eval deploy
+        lint lint-backend lint-frontend lint-firebase format check lock smoke smoke-health samples conversation-samples eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
@@ -48,6 +48,7 @@ help:
 	$(info $(empty)  smoke-health       health-check a running API (SMOKE_URL=..., default $(SMOKE_URL)))
 	$(info $(empty)  lock               re-pin backend dependencies with pip-tools)
 	$(info $(empty)  samples            render every legal template to docs/samples/ for review)
+	$(info $(empty)  conversation-samples  run 5 sample conversations end to end (live mode: docs/samples/live/))
 	$(info $(empty)  eval               evaluation harness (Phase 11))
 	$(info $(empty)  deploy             deployment (Phase 12))
 	@exit 0
@@ -140,6 +141,9 @@ smoke-health:
 
 samples:
 	cd backend && $(VENV_PY) -m scripts.render_samples
+
+conversation-samples:
+	cd backend && $(VENV_PY) -m scripts.conversation_samples
 
 eval:
 	@echo make eval: the evaluation harness arrives in Phase 11.

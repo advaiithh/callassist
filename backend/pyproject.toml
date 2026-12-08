@@ -46,6 +46,8 @@ ignore = [
 "core/settings_test.py" = ["F401", "F403"]
 # The transliteration table maps look-alike characters to ASCII on purpose.
 "legal/portal.py" = ["RUF001"]
+# One golden scenario per line reads best as a table.
+"tests/conversation/test_golden_scenarios.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = [

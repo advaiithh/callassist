@@ -1,0 +1,56 @@
+# The citizen's passport has not been issued long after verification was completed. (grievance) via cpgrams
+
+## Portal text (177 characters)
+
+Passport not issued after verification
+1. The passport application was made and verification is complete.
+2. The passport has not been issued.
+Relief sought: Issue the passport.
+
+## English letter
+
+Subject: Passport not issued after verification
+
+Ministry / Department: Ministry of External Affairs
+
+Description of the grievance:
+1. The passport application was made and verification is complete.
+2. The passport has not been issued.
+
+Relief sought:
+Issue the passport.
+
+Earlier reference numbers (if any): None
+
+Name: Sample Applicant
+Address: 1 Sample Street, Sample Town
+Phone: ____________
+Email: ____________
+
+Date: 08-12-2026
+
+
+## Letter in the citizen's language
+
+Subject: Passport not issued after verification
+
+Ministry / Department: Ministry of External Affairs
+
+Description of the grievance:
+1. The passport application was made and verification is complete.
+2. The passport has not been issued.
+
+Relief sought:
+Issue the passport.
+
+Earlier reference numbers (if any): None
+
+Name: Sample Applicant
+Address: 1 Sample Street, Sample Town
+Phone: ____________
+Email: ____________
+
+Date: 08-12-2026
+
+
+## Warnings
