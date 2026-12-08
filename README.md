@@ -4,7 +4,7 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 3 of 12 done.** Firebase sign-in, case storage, a fully tested legal engine, and a provider-agnostic AI layer are in place. The AI layer has Gemini with Groq fallback, validated JSON, personal-data masking, prompt-injection defences and daily limits. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 4 of 12 done.** Sign-in, case storage, a fully tested legal engine, a provider-agnostic AI layer and voice are in place. You can record in the browser (16 kHz WAV), get the transcript in your own script plus English, and hear text read back. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Why
 

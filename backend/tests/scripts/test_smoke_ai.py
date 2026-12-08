@@ -21,7 +21,7 @@ def test_prints_both_extractions(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     fake = Providers(llm=(FakeLLM(),), embedder=FakeEmbedder(), live=False)
-    monkeypatch.setattr("ai.base.build_live_providers", lambda **_kwargs: fake)
+    monkeypatch.setattr("ai.base.build_live_providers", lambda _config: fake)
 
     assert smoke_ai.main([]) == 0
 
@@ -35,14 +35,14 @@ def test_reports_ai_failures(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     fake = Providers(llm=(FakeLLM(lambda _request: "not json"),), embedder=None, live=False)
-    monkeypatch.setattr("ai.base.build_live_providers", lambda **_kwargs: fake)
+    monkeypatch.setattr("ai.base.build_live_providers", lambda _config: fake)
 
     assert smoke_ai.main([]) == 1
     assert "InvalidAIOutputError" in capsys.readouterr().err
 
 
 def test_configuration_errors_are_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(**_kwargs: Any) -> Providers:
+    def refuse(_config: Any) -> Providers:
         msg = "no keys"
         raise AIConfigurationError(msg)
 

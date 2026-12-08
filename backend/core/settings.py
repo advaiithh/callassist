@@ -84,6 +84,11 @@ AI_KILL_SWITCH = env_bool("AI_KILL_SWITCH", default=False)
 MAX_AUDIO_SECONDS = env_int("MAX_AUDIO_SECONDS", default=60, minimum=1)
 MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=2_000_000, minimum=1)
 
+# Uploads (recordings, photos) stay in memory and are never written to disk.
+FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.MemoryFileUploadHandler"]
+FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 64 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 64 * 1024
+
 # --------------------------------------------------------------------------- auth and data
 AUTH_MODES = ("firebase", "fake")
 #: ``firebase`` verifies real ID tokens; ``fake`` accepts ``test:<uid>`` (DEBUG only).

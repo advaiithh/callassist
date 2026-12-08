@@ -10,7 +10,14 @@ from pydantic import BaseModel
 from rest_framework.exceptions import NotAuthenticated, ValidationError
 from rest_framework.request import Request
 
-from core.api import current_uid, parse_body
+from ai.errors import (
+    AIConfigurationError,
+    AIDisabledError,
+    AllProvidersFailedError,
+    InvalidAIOutputError,
+    UsageLimitError,
+)
+from core.api import ai_error_to_api, current_uid, parse_body
 
 
 class Body(BaseModel):
@@ -50,3 +57,22 @@ def test_current_uid_reads_the_firebase_user() -> None:
 def test_current_uid_without_a_user_is_401(user: Any) -> None:
     with pytest.raises(NotAuthenticated):
         current_uid(fake_request(user))
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "text"),
+    [
+        (UsageLimitError("used today's help"), 429, "used today's help"),
+        (AIDisabledError("switched off"), 503, "switched off"),
+        (AIConfigurationError("no keys"), 503, "not set up"),
+        (AllProvidersFailedError("down"), 503, "type a few more details"),
+        (InvalidAIOutputError("bad"), 503, "type a few more details"),
+    ],
+)
+def test_ai_errors_become_plain_language_api_errors(
+    error: Exception, status: int, text: str
+) -> None:
+    mapped = ai_error_to_api(error)  # type: ignore[arg-type]
+
+    assert mapped.status_code == status
+    assert text in str(mapped.detail)

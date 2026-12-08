@@ -18,7 +18,8 @@ from collections.abc import Callable
 from importlib import resources
 from typing import Any
 
-from ai.base import LLMRequest, LLMResponse
+from ai.audio import silence_wav
+from ai.base import LLMRequest, LLMResponse, SpeechResult
 from ai.prompts import fenced_block, prompt_id
 
 Responder = Callable[[LLMRequest], str]
@@ -71,7 +72,50 @@ def default_responder(request: LLMRequest) -> str:
             request.prompt, "Translate the text between the markers from English into"
         ).rstrip(".")
         return json.dumps({"text": f"({language}) {fenced_block(request.prompt, 'TEXT')}"})
+    if name == "to_english.v1":
+        return json.dumps({"text": f"(English) {fenced_block(request.prompt, 'TEXT')}"})
     return "{}"
+
+
+@functools.cache
+def load_fake_speech() -> dict[str, Any]:
+    """What FakeSpeech 'hears', by language."""
+    text = resources.files("ai").joinpath("fake_data", "speech.json").read_text(encoding="utf-8")
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+class FakeSpeech:
+    """Returns a scripted transcript for the language, whatever the audio contains."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[int, str]] = []
+
+    def transcribe(self, wav: bytes, language_code: str, language_name: str) -> SpeechResult:
+        """Record the call (audio size and language only) and answer."""
+        del language_name
+        self.calls.append((len(wav), language_code))
+        data = load_fake_speech()
+        heard = data["by_language"].get(language_code, data["default"])
+        return SpeechResult(
+            transcript=heard["transcript"],
+            english=heard["english"],
+            language=language_code,
+            provider=self.name,
+        )
+
+
+class FakeTTS:
+    """Returns a short silent WAV, so the playback path can be exercised offline."""
+
+    name = "fake"
+
+    def synthesize(self, text: str, language_code: str) -> bytes:
+        """A quarter-second of silence."""
+        del text, language_code
+        return silence_wav(0.25)
 
 
 class FakeLLM:

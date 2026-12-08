@@ -14,7 +14,8 @@ import httpx
 from google import genai
 from google.genai import errors, types
 
-from ai.base import LLMRequest, LLMResponse
+from ai.audio import pcm_to_wav, sample_rate_from_mime
+from ai.base import LLMRequest, LLMResponse, SpeechResult
 from ai.errors import ProviderError
 
 _TOO_MANY_REQUESTS = 429
@@ -83,6 +84,80 @@ class GeminiLLM:
             latency_ms=latency_ms,
             total_tokens=tokens,
         )
+
+
+class GeminiSpeech:
+    """One Gemini call: verbatim transcript in the original script plus an English translation."""
+
+    name = "gemini"
+
+    def __init__(self, client: Any, model: str) -> None:
+        self._client = client
+        self.model = model
+
+    def transcribe(self, wav: bytes, language_code: str, language_name: str) -> SpeechResult:
+        """Send the WAV with the ``transcribe.v1`` prompt and parse the JSON answer."""
+        from ai.llm import parse_json  # noqa: PLC0415 - avoid an import cycle
+        from ai.prompts import render_prompt  # noqa: PLC0415
+        from ai.schemas import Transcription  # noqa: PLC0415
+
+        prompt = render_prompt(
+            "transcribe", {"language": language_name, "language_code": language_code}
+        )
+        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
+        try:
+            response = self._client.models.generate_content(
+                model=self.model,
+                contents=[types.Part.from_bytes(data=wav, mime_type="audio/wav"), prompt],
+                config=config,
+            )
+        except _HANDLED as exc:
+            raise _to_provider_error(self.name, exc) from exc
+        try:
+            parsed = parse_json(response.text or "", Transcription)
+        except ValueError as exc:  # includes pydantic.ValidationError
+            raise ProviderError(self.name, "invalid transcription JSON", retryable=False) from exc
+        return SpeechResult(
+            transcript=parsed.transcript,
+            english=parsed.english,
+            language=language_code,
+            provider=self.name,
+        )
+
+
+class GeminiTTS:
+    """Gemini text-to-speech; the raw PCM it returns is wrapped as WAV."""
+
+    name = "gemini"
+
+    def __init__(self, client: Any, model: str, voice: str = "Kore") -> None:
+        self._client = client
+        self.model = model
+        self.voice = voice
+
+    def synthesize(self, text: str, language_code: str) -> bytes:
+        """Return a WAV file of ``text`` read aloud."""
+        del language_code  # the model detects the language from the text
+        config = types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=self.voice)
+                )
+            ),
+        )
+        try:
+            response = self._client.models.generate_content(
+                model=self.model, contents=text, config=config
+            )
+            blob = response.candidates[0].content.parts[0].inline_data
+        except _HANDLED as exc:
+            raise _to_provider_error(self.name, exc) from exc
+        except (AttributeError, IndexError, TypeError) as exc:
+            raise ProviderError(self.name, "no audio in response", retryable=False) from exc
+        if blob is None or not blob.data:
+            raise ProviderError(self.name, "no audio in response", retryable=False)
+        return pcm_to_wav(blob.data, sample_rate=sample_rate_from_mime(blob.mime_type))
 
 
 class GeminiEmbedder:

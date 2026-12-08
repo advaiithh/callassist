@@ -152,3 +152,40 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 1. Get a Gemini key from Google AI Studio (aistudio.google.com → Get API key; no card needed). Put it in `.env` as `GEMINI_API_KEY`, and copy the current Flash model ID into `GEMINI_MODEL` (and the embedding model ID into `GEMINI_EMBED_MODEL`).
 2. Optionally get a Groq key from console.groq.com → API Keys and set `GROQ_API_KEY`.
 3. Run `make smoke`, then paste the output here.
+
+## Phase 4: speech in and out · 2026-12-08
+
+### Built
+- **`ai/audio.py`:** strict WAV validation (16 kHz mono 16-bit PCM, ≤ 60 s, ≤ 2 MB) with friendly messages, PCM-to-WAV wrapping, and reading the sample rate from a mime type.
+- **`ai/speech.py`:** `transcribe()`. Gemini audio gives transcript + English in one call; Groq Whisper is the fallback, with an LLM translation to English.
+- **`ai/tts.py`:** `speak()`. Gemini TTS where probed, otherwise the browser `speechSynthesis` fallback.
+- **Providers and fakes:** `GeminiSpeech`, `GeminiTTS`, `GroqWhisper`, `FakeSpeech` (scripted Hindi and Tamil) and `FakeTTS`, plus the `transcribe.v1` and `to_english.v1` prompts.
+- **Endpoints:**
+  - `POST /api/transcribe/`: multipart; 413 / 400 / 401 / 429 / 503 handled.
+  - `POST /api/speak/`: WAV or `{"fallback": "browser"}`.
+  - `GET /api/languages/`: public, with voice flags.
+- **`scripts/probe_languages.py`:** a live round-trip probe for all 22 languages; `--write` saves the flags into `languages.json`.
+- **Frontend:**
+  - `src/lib/wav.ts`: a 16-bit PCM WAV encoder, RMS level, timer text.
+  - `src/lib/audio.ts`: MediaRecorder → decode → OfflineAudioContext resample to 16 kHz mono → WAV, with a hard stop at 60 s, a live level and friendly permission errors.
+  - `src/lib/useRecorder.ts`: the recording hook for screens.
+  - `src/lib/speech.ts`: transcribe, speak (server audio or the browser voice), the language list.
+  - `/talk`: a large mic button, level meter, timer, transcript in its own script plus English, and Listen.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, ruff format, mypy strict (103 files), ESLint, Prettier, tsc |
+| Backend tests (with the emulator) | ✅ 557 passed · coverage **99.96%** |
+| Firestore rules | ✅ 13 passed |
+| Frontend unit tests | ✅ 98 passed · coverage 94% (`src/lib`, `src/pages`, `src/components`) |
+| Playwright e2e | ✅ 14 passed: **records with Chromium's fake microphone**, uploads, and shows the Hindi transcript and English on desktop and Pixel 7; axe clean on `/talk` |
+| WAV encoder | ✅ header fields, sample rate, length and clamping unit-tested |
+| Server rejects | ✅ non-WAV, wrong format, > 60 s, > limit (413), empty, missing, unsupported language |
+
+### Known issues
+- **Voice flags are all `false`** until the live probe runs (needs keys), so live mode offers "type instead" everywhere and reads aloud with the browser voice. Fake mode offers voice for every language.
+
+### Manual checks for the owner (Phase 4)
+1. With keys set (see Phase 3), run `backend\.venv\Scripts\python.exe -m scripts.probe_languages --write` from `backend/`, then commit the updated `legal/data/languages.json`.
+2. On a real Android phone over mobile data, record in at least 3 languages on `/talk`, and note the results here: language, did the transcript match, latency.

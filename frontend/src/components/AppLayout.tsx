@@ -27,6 +27,9 @@ export function AppLayout(): JSX.Element {
           {t('app.name')}
         </NavLink>
         <nav aria-label={t('nav.label')} className="flex flex-wrap items-center gap-1">
+          <NavLink to="/talk" className={linkClass}>
+            {t('nav.talk')}
+          </NavLink>
           <NavLink to="/cases" className={linkClass}>
             {t('nav.cases')}
           </NavLink>

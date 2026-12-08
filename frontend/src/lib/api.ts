@@ -50,10 +50,39 @@ export function apiUrl(path: string): string {
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** JSON-serialisable body. */
+  /** A JSON-serialisable value, or `FormData` for uploads (sent as multipart). */
   body?: unknown;
   signal?: AbortSignal;
   headers?: HeadersInit;
+}
+
+/**
+ * Low-level call: attaches the ID token, encodes the body, and maps network
+ * failures to `ApiError`. Returns the raw `Response` (for audio and other
+ * non-JSON answers).
+ */
+export async function apiFetch(path: string, options: RequestOptions = {}): Promise<Response> {
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
+  const token = await tokenProvider();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const init: RequestInit = { method: options.method ?? 'GET', headers };
+  if (options.body instanceof FormData) {
+    init.body = options.body; // the browser sets the multipart boundary
+  } else if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    init.body = JSON.stringify(options.body);
+  }
+  if (options.signal) {
+    init.signal = options.signal;
+  }
+  try {
+    return await fetch(apiUrl(path), init);
+  } catch (error) {
+    throw new ApiError(`Network request to ${path} failed`, null, { cause: error });
+  }
 }
 
 function isFieldError(value: unknown): value is FieldError {
@@ -91,27 +120,7 @@ export async function apiRequest(
   schema: z.ZodType | null,
   options: RequestOptions = {},
 ): Promise<unknown> {
-  const headers = new Headers(options.headers);
-  headers.set('Accept', 'application/json');
-  const token = await tokenProvider();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  const init: RequestInit = { method: options.method ?? 'GET', headers };
-  if (options.body !== undefined) {
-    headers.set('Content-Type', 'application/json');
-    init.body = JSON.stringify(options.body);
-  }
-  if (options.signal) {
-    init.signal = options.signal;
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(apiUrl(path), init);
-  } catch (error) {
-    throw new ApiError(`Network request to ${path} failed`, null, { cause: error });
-  }
+  const response = await apiFetch(path, options);
 
   if (response.status === 204 || schema === null) {
     if (!response.ok) {

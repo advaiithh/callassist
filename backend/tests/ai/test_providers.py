@@ -11,7 +11,7 @@ import respx
 from google.genai import errors
 from pytest_django.fixtures import Settings
 
-from ai.base import LLMRequest, build_live_providers, get_providers, reset_providers
+from ai.base import LiveConfig, LLMRequest, build_live_providers, get_providers, reset_providers
 from ai.errors import AIConfigurationError, ProviderError
 from ai.fakes import FakeEmbedder, FakeLLM
 from ai.gemini import GeminiEmbedder, GeminiLLM, make_client
@@ -56,20 +56,40 @@ class TestRegistry:
         assert chosen.live is True
 
     def test_groq_only(self) -> None:
-        chosen = build_live_providers(
-            gemini_key="", gemini_model="", gemini_embed_model="", groq_key="k", groq_model="m"
-        )
+        chosen = build_live_providers(LiveConfig(groq_key="k", groq_model="m"))
 
         assert [provider.name for provider in chosen.llm] == ["groq"]
         assert chosen.embedder is None
+
+    def test_full_live_configuration(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("ai.gemini.make_client", lambda key: SimpleNamespace(key=key))
+
+        chosen = build_live_providers(
+            LiveConfig(
+                gemini_key="g",
+                gemini_model="flash",
+                gemini_tts_model="tts",
+                gemini_embed_model="embed",
+                groq_key="q",
+                groq_model="oss",
+                groq_asr_model="whisper",
+            )
+        )
+
+        assert [provider.name for provider in chosen.llm] == ["gemini", "groq"]
+        assert [provider.name for provider in chosen.speech] == ["gemini", "groq"]
+        assert chosen.tts is not None
+        assert chosen.tts.name == "gemini"
+
+    def test_whisper_alone_is_not_a_text_model(self) -> None:
+        with pytest.raises(AIConfigurationError):
+            build_live_providers(LiveConfig(groq_key="q", groq_asr_model="whisper"))
 
     def test_a_key_without_a_model_is_not_enough(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("ai.gemini.make_client", lambda key: SimpleNamespace(key=key))
 
         with pytest.raises(AIConfigurationError):
-            build_live_providers(
-                gemini_key="k", gemini_model="", gemini_embed_model="", groq_key="", groq_model="m"
-            )
+            build_live_providers(LiveConfig(gemini_key="k", groq_model="m"))
 
 
 class StubModels:

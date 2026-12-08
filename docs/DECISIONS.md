@@ -201,3 +201,32 @@ Groq is called through its OpenAI-compatible endpoint with plain `httpx`, so tes
 
 ### D-044 · Authority shortlist
 The extraction prompt lists the top 25 authorities. With a Gemini embedding model configured, they are ranked by cosine similarity, and the authority vectors are computed once per process. Without one, or if embedding fails, keyword search from `legal.data` takes over. The validator accepts any name from the full closed list, never a name outside it.
+
+## Phase 4
+
+### D-045 · The server checks the WAV itself
+`ai/audio.py` reads the RIFF header with the standard-library `wave` module and accepts only 16 kHz, mono, 16-bit PCM, non-empty, at most `MAX_AUDIO_SECONDS` long and at most `MAX_UPLOAD_BYTES`. The file name and declared content type are never trusted.
+- **Before reading the body:** a request whose `Content-Length` exceeds the limit plus 64 kB is refused with 413.
+- **No disk:** Django is configured with only the in-memory upload handler, so a recording is never written to disk.
+- **Rejections:** each comes with a plain-language message the UI can show as it is.
+
+### D-046 · Speech providers and translation
+- **Gemini:** one call returns the transcript in the original script plus the English translation (`transcribe.v1`).
+- **Groq Whisper fallback:** gives the transcript only; the English then comes from a text-only `to_english.v1` call.
+- **Transcription is not one prompt:** it doesn't go through `complete_json`. It is one provider call each, in order, and an unparseable Gemini answer counts as that provider failing.
+- **Quota:** one transcription counts as one AI operation.
+
+### D-047 · Read-back defaults to the phone's voice
+Gemini TTS is used only for languages the live probe marked `gemini_tts_supported`. Today none are marked, because the probe needs keys. Every other case returns `{"fallback": "browser"}`, and the frontend uses `speechSynthesis` with an `xx-IN` locale. A TTS failure also falls back to the browser instead of erroring, because reading aloud is a convenience, never a blocker.
+
+### D-048 · Which languages offer voice input
+`GET /api/languages/` returns `voice_input = gemini_asr_tested` in live mode, so the picker shows "type instead" for anything unprobed, as Phase 4's DoD asks. In fake mode `voice_input` is always true, because the scripted speech "hears" every language and the offline demo should show the voice flow.
+
+### D-049 · How the probe picks its test sentence
+`scripts/probe_languages.py` doesn't hard-code 22 translations. It asks the live LLM to translate one English sentence into each language, reads that aloud with Gemini TTS, transcribes it back, and compares the two with a character-level ratio; ≥ 0.6 counts as a pass. That tests the round trip a citizen actually uses.
+
+### D-050 · Recording in the browser
+- **Testable recorder:** `src/lib/audio.ts` reaches every browser API through an injectable `AudioDeps` object, so the recorder is unit-tested with fakes.
+- **End to end:** Playwright drives it with Chromium's fake microphone (`tests/fixtures/hindi_sample.wav`, a generated 3-second tone).
+- **Feedback while recording:** the level meter is decorative (`aria-hidden`); the "Listening… 0:12 of 1:00" status text carries the information for screen readers.
+- **Limit:** recording stops itself at 60 seconds and tells the citizen why.

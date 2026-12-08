@@ -17,8 +17,12 @@ from typing import Literal
 
 PROMPT_VERSION = "v1"
 
-PromptName = Literal["extract", "followup", "draft_items", "translate"]
-PROMPT_NAMES: tuple[PromptName, ...] = ("extract", "followup", "draft_items", "translate")
+PromptName = Literal[
+    "extract", "followup", "draft_items", "translate", "transcribe", "to_english"
+]  # fmt: skip
+PROMPT_NAMES: tuple[PromptName, ...] = (
+    "extract", "followup", "draft_items", "translate", "transcribe", "to_english",
+)  # fmt: skip
 
 _SLOT = re.compile(r"\{\{([a-z][a-z0-9_]*)\}\}")
 _FENCE = re.compile(r"<<<|>>>")

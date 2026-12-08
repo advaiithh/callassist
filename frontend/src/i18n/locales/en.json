@@ -6,6 +6,7 @@
   "nav": {
     "label": "Main",
     "skip": "Skip to content",
+    "talk": "Talk",
     "cases": "My cases",
     "signIn": "Sign in",
     "signOut": "Sign out"
@@ -51,6 +52,28 @@
     "confirmDelete": "Delete this case for good?",
     "confirmYes": "Yes, delete",
     "confirmNo": "No, keep it"
+  },
+  "talk": {
+    "heading": "Tell us your problem",
+    "language": "Language you will speak",
+    "record": "Start recording",
+    "stop": "Stop recording",
+    "prompt": "Press the button and speak. You can talk for up to one minute.",
+    "listening": "Listening… {{elapsed}} of {{limit}}",
+    "working": "Working on it…",
+    "hitLimit": "The recording stopped at one minute. You can record again to add more.",
+    "typeInstead": "Voice is not available for this language yet. Please type instead.",
+    "youSaid": "What you said",
+    "inEnglish": "In English",
+    "listen": "Listen",
+    "problem": {
+      "permission-denied": "Microphone access is blocked. Allow the microphone in your browser settings, or type instead.",
+      "no-microphone": "No microphone was found on this device. You can type instead.",
+      "unsupported": "This browser cannot record. You can type instead.",
+      "failed": "Something went wrong while recording. Please try again.",
+      "upload": "We could not understand the recording. Please try again or type instead.",
+      "limit": "You have used today's AI help. It resets at midnight (India time)."
+    }
   },
   "caseKind": {
     "grievance": "Grievance",

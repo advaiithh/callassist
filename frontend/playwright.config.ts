@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -6,6 +8,18 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const isCI = Boolean(process.env.CI);
 const python = process.platform === 'win32' ? '.venv\\Scripts\\python.exe' : '.venv/bin/python';
+
+/** Chromium plays this file as the microphone, and grants mic access without a prompt. */
+const fakeMicrophone = {
+  permissions: ['microphone'],
+  launchOptions: {
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${path.resolve(import.meta.dirname, 'tests/fixtures/hindi_sample.wav')}`,
+    ],
+  },
+};
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -19,8 +33,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...fakeMicrophone } },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...fakeMicrophone } },
   ],
   webServer: [
     {

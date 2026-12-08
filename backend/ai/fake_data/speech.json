@@ -1,0 +1,17 @@
+{
+  "note": "What FakeSpeech 'hears' for any recording, by language code (AI_MODE=fake). Languages not listed get the English default.",
+  "default": {
+    "transcript": "My family pension has been stopped since March 2026 and I received no notice.",
+    "english": "My family pension has been stopped since March 2026 and I received no notice."
+  },
+  "by_language": {
+    "hi": {
+      "transcript": "मेरी पारिवारिक पेंशन मार्च 2026 से बंद है और मुझे कोई सूचना नहीं मिली।",
+      "english": "My family pension has been stopped since March 2026 and I received no notice."
+    },
+    "ta": {
+      "transcript": "எனது குடும்ப ஓய்வூதியம் மார்ச் 2026 முதல் நிறுத்தப்பட்டுள்ளது, எந்த அறிவிப்பும் வரவில்லை.",
+      "english": "My family pension has been stopped since March 2026 and I received no notice."
+    }
+  }
+}

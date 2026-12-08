@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/health/", HealthView.as_view(), name="health"),
     path("", include("accounts.urls")),
     path("", include("cases.urls")),
+    path("", include("conversation.urls")),
 ]
 
 handler404 = "core.views.not_found"

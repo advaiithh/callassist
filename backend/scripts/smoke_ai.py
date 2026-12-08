@@ -32,21 +32,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     import django  # noqa: PLC0415 - configure Django before importing app code
 
     django.setup()
-    from django.conf import settings  # noqa: PLC0415
-
-    from ai.base import build_live_providers  # noqa: PLC0415
+    from ai.base import build_live_providers, live_config_from_settings  # noqa: PLC0415
     from ai.errors import AIError  # noqa: PLC0415
     from ai.redact import redact  # noqa: PLC0415
     from ai.tasks import extract  # noqa: PLC0415
 
     try:
-        providers = build_live_providers(
-            gemini_key=settings.GEMINI_API_KEY,
-            gemini_model=settings.GEMINI_MODEL,
-            gemini_embed_model=settings.GEMINI_EMBED_MODEL,
-            groq_key=settings.GROQ_API_KEY,
-            groq_model=settings.GROQ_LLM_MODEL,
-        )
+        providers = build_live_providers(live_config_from_settings())
+
     except AIError as exc:
         print(f"FAIL  {exc}", file=sys.stderr)
         return 1
