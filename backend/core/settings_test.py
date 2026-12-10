@@ -24,5 +24,7 @@ os.environ["DAILY_AI_CALLS_PER_USER"] = "40"
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-not-a-secret")
 os.environ["CRON_SECRET"] = "test-cron-secret"  # noqa: S105 - test-only value
 os.environ["APP_URL"] = "https://callassist.example"
+os.environ["SPEECH_PROVIDER"] = "gemini"
+os.environ["NER_PROVIDER"] = "none"
 
 from core.settings import *  # noqa: E402

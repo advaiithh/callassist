@@ -26,6 +26,7 @@ from ai.tasks import draft_items, extract, follow_up, translate
 from cases.models import new_id
 from cases.repository import UserDataRepository
 from conversation.models import MAX_FOLLOW_UPS, Session
+from conversation.privacy import mask_people
 from core.timeutil import utc_now
 from legal import rules
 from legal.data import authority_names, find_language, find_state
@@ -187,6 +188,7 @@ def analyze(  # noqa: PLR0913 - inputs of one turn, plus injected services
         msg = "Please say or type a few words about your problem."
         raise ConversationError(msg)
     masked, vault = redact(spoken, vault)
+    masked, vault = mask_people(masked, vault)
     session.turns.append(masked)
     transcript = "\n".join(f"Turn {index}: {turn}" for index, turn in enumerate(session.turns, 1))
 
@@ -371,10 +373,10 @@ def _edited_items(edit: DraftEdit, vault: dict[str, str]) -> tuple[DraftItems, d
     """The citizen's wording, masked like every other text before any AI call."""
     masked: list[str] = []
     for item in edit.items:
-        text, vault = redact(item, vault)
+        text, vault = mask_people(*redact(item, vault))
         masked.append(text)
-    subject, vault = redact(edit.subject, vault)
-    relief, vault = redact(edit.relief, vault)
+    subject, vault = mask_people(*redact(edit.subject, vault))
+    relief, vault = mask_people(*redact(edit.relief, vault))
     try:
         written = DraftItems(items=masked, subject=subject, relief=relief)
     except ValidationError as exc:

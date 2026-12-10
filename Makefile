@@ -25,10 +25,10 @@ FIRESTORE_EMULATOR := $(FIREBASE) emulators:exec --only firestore --project demo
 PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers hooks \
+.PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers setup-localmodels hooks \
         dev dev-backend dev-frontend \
         test test-backend test-backend-fast test-rules test-frontend test-e2e \
-        lint lint-backend lint-frontend lint-firebase format check lock smoke smoke-health samples conversation-samples eval deploy
+        lint lint-backend lint-frontend lint-firebase lint-localmodels format check lock smoke smoke-health samples conversation-samples eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
@@ -41,6 +41,7 @@ help:
 	$(info $(empty)  test-backend       backend tests + coverage, with the Firestore emulator (needs Java))
 	$(info $(empty)  test-backend-fast  backend tests without the emulator, no coverage gate)
 	$(info $(empty)  test-rules         Firestore security-rules tests on the emulator)
+	$(info $(empty)  test-localmodels   privacy-mode model service tests (fake engines))
 	$(info $(empty)  lighthouse         build, then Lighthouse CI: accessibility >= 0.95, performance >= 0.80)
 	$(info $(empty)  screens            refresh docs/screens/ from the Playwright journeys)
 	$(info $(empty)  demo-gif           record the escalation demo as docs/escalation-demo.gif)
@@ -57,7 +58,7 @@ help:
 	@exit 0
 
 # --------------------------------------------------------------------- setup
-setup: setup-backend setup-frontend setup-firebase setup-browsers hooks
+setup: setup-backend setup-frontend setup-firebase setup-localmodels setup-browsers hooks
 
 setup-backend:
 	cd backend && $(PYTHON_BOOT) -m venv .venv
@@ -67,6 +68,11 @@ setup-backend:
 
 setup-frontend:
 	cd frontend && npm ci --no-fund --no-audit
+
+setup-localmodels:
+	cd localmodels && $(PYTHON_BOOT) -m venv .venv
+	cd localmodels && $(VENV_PY) -m pip install --quiet --upgrade pip
+	cd localmodels && $(VENV_PY) -m pip install --quiet -r requirements.txt -r requirements-dev.txt
 
 setup-firebase:
 	cd firebase && npm ci --no-fund --no-audit
@@ -89,7 +95,7 @@ dev-frontend:
 	cd frontend && npm run dev
 
 # --------------------------------------------------------------------- test
-test: test-backend test-rules test-frontend test-e2e
+test: test-backend test-rules test-frontend test-localmodels test-e2e
 
 test-backend:
 	cd backend && $(FIRESTORE_EMULATOR) "$(VENV_PY) $(PYTEST_COV)"
@@ -106,6 +112,9 @@ test-frontend:
 test-e2e:
 	cd frontend && npm run test:e2e
 
+test-localmodels:
+	cd localmodels && $(VENV_PY) -m pytest -q --cov
+
 lighthouse:
 	cd frontend && npm run build && npx lhci autorun
 
@@ -119,7 +128,7 @@ demo-gif:
 	cd frontend && node scripts/make_gif.mjs test-results/gif-frames ../docs/escalation-demo.gif
 
 # --------------------------------------------------------------------- lint
-lint: lint-backend lint-frontend lint-firebase
+lint: lint-backend lint-frontend lint-firebase lint-localmodels
 
 lint-backend:
 	cd backend && $(VENV_PY) -m ruff check .
@@ -135,9 +144,15 @@ lint-firebase:
 	cd firebase && npm run typecheck
 	cd firebase && npm run format:check
 
+lint-localmodels:
+	cd localmodels && $(VENV_PY) -m ruff check .
+	cd localmodels && $(VENV_PY) -m ruff format --check .
+	cd localmodels && $(VENV_PY) -m mypy
+
 format:
 	cd backend && $(VENV_PY) -m ruff check --fix-only .
 	cd backend && $(VENV_PY) -m ruff format .
+	cd localmodels && $(VENV_PY) -m ruff format .
 	cd frontend && npm run format
 	cd firebase && npm run format
 

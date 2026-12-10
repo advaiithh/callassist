@@ -126,6 +126,10 @@ class LiveConfig:
     groq_key: str = ""
     groq_model: str = ""
     groq_asr_model: str = ""
+    speech_provider: str = "gemini"
+    local_url: str = ""
+    local_key: str = ""
+    local_timeout_s: float = 120.0
 
 
 def live_config_from_settings() -> LiveConfig:
@@ -138,6 +142,10 @@ def live_config_from_settings() -> LiveConfig:
         groq_key=settings.GROQ_API_KEY,
         groq_model=settings.GROQ_LLM_MODEL,
         groq_asr_model=settings.GROQ_ASR_MODEL,
+        speech_provider=settings.SPEECH_PROVIDER,
+        local_url=settings.LOCAL_MODELS_URL,
+        local_key=settings.LOCAL_MODELS_KEY,
+        local_timeout_s=float(settings.LOCAL_MODELS_TIMEOUT_SECONDS),
     )
 
 
@@ -201,6 +209,13 @@ def build_live_providers(config: LiveConfig) -> Providers:
             chain.append(GroqLLM(config.groq_key, config.groq_model))
         if config.groq_asr_model:
             speech.append(GroqWhisper(config.groq_key, config.groq_asr_model))
+    if config.speech_provider == "groq":
+        speech.sort(key=lambda provider: provider.name != "groq")
+    elif config.speech_provider == "local":
+        from ai.local import LocalSpeech  # noqa: PLC0415
+
+        # Privacy mode: recordings go only to the operator's own server, never to a cloud.
+        speech = [LocalSpeech(config.local_url, config.local_key, timeout_s=config.local_timeout_s)]
     if not chain:
         msg = (
             "AI_MODE=live needs GEMINI_API_KEY + GEMINI_MODEL, or GROQ_API_KEY + GROQ_LLM_MODEL. "

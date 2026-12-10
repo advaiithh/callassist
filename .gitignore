@@ -41,3 +41,7 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Privacy-mode recordings and weights stay off git
+localmodels/recordings/
+localmodels/models/

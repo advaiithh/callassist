@@ -338,3 +338,39 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
    - set the repository secrets `API_URL` (the Render URL) and `CRON_SECRET` (the same value as on Render);
    - set SMTP credentials on Render, for example the Brevo free tier: `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`.
 2. Run **Actions → Reminders → Run workflow** and check that it succeeds.
+
+## Phase 9: privacy mode with self-hosted AI4Bharat models · 2026-12-10
+
+### Built
+- **`localmodels/`:** a FastAPI service (`uvicorn app.main:create_app --factory`) with:
+  - `POST /asr` (IndicConformer-600M, 22 languages);
+  - `POST /translate` (IndicTrans2 distilled 200M, both directions);
+  - `POST /ner` (IndicNER);
+  - `GET /health`.
+
+  It checks WAV and limits, and every model call is guarded by a key. Nothing is stored and logs hold timings only.
+- **Docker:** CPU, multi-arch (amd64/arm64). The weights download at build time, with a build secret for the gated models; the container runs as a non-root user with a health check. A `test` stage runs lint, mypy and tests in the image.
+- **Deployment notes for an Oracle Cloud Always Free Ampere VM:** Docker, Caddy HTTPS, a security list allowing only ports 80 and 443, and the backend variables (`localmodels/README.md`).
+- **Backend:**
+  - `SPEECH_PROVIDER=local` makes `LocalSpeech` the only speech provider;
+  - `NER_PROVIDER=local` adds IndicNER name masking to every masking step (conversation turns, review edits, reply checks, escalation translation), failing closed;
+  - `SPEECH_PROVIDER=groq` now really puts Whisper first (D-081 to D-084).
+- **CI:** a fourth job builds and tests the model service's Docker test stage.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| Model service | ✅ 26 tests (fake engines) · coverage **100%** of the service layer · ruff, mypy strict |
+| Backend tests | ✅ 17 new contract and privacy tests: request shapes, key header, error mapping (503 retryable, 422 not, network retryable), speech chain selection, **names found by IndicNER never reach the LLM**, and a failure when the name service is down |
+| Backend suite | ✅ all green (see CI) |
+
+### Not done here (needs the owner)
+- **The weights and the latency table:** the DoD asks for latency per 30 s clip, which needs the real weights. That means accepting the IndicTrans2 terms on Hugging Face and building with a token. Docker Desktop is installed on this PC but was not running, and the image is about 6 GB, so it was not built here. The service layer is proven in the image's test stage in CI.
+
+### Manual checks for the owner (Phase 9)
+1. Accept the IndicTrans2 terms on Hugging Face, save a read token, and build: `docker build --secret id=hf_token,src=$HOME/.hf_token -t callassist-localmodels localmodels`.
+2. Record five short clips (`localmodels/recordings/hi_1.wav`, …) and run `python -m pytest -m slow -s tests/test_integration.py` in the image. Put the latency per 30 s clip in the table below.
+
+| Clip | Audio | Transcription time | Per 30 s |
+|---|---|---|---|
+| (to be measured) | | | |

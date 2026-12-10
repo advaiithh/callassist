@@ -1,0 +1,45 @@
+[project]
+name = "callassist-localmodels"
+version = "1.0.0"
+description = "Self-hosted AI4Bharat speech, translation and name-finding for CallAssist's privacy mode."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF", "PL", "PT", "DTZ", "T20", "ERA"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "tests", "scripts"]
+exclude = ['app/models[.]py']
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "IndicTransToolkit.*", "huggingface_hub"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not slow'"
+markers = ["slow: needs the real model weights; run by hand with -m slow"]
+# Deprecations inside FastAPI's own dependencies, not in this code.
+filterwarnings = [
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:Warning",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/models.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

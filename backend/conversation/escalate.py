@@ -30,6 +30,7 @@ from cases.models import Case, CaseEvent, CaseKind
 from cases.repository import UserDataRepository
 from cases.services import CaseEventError, compute_deadlines
 from conversation.engine import APPLICANT_TOKENS, BLANK, Draft, fill_applicant, language_name
+from conversation.privacy import mask_people
 from legal import rules
 from legal.closure import (
     CHECKABLE_STAGES,
@@ -108,9 +109,9 @@ def known_values(personal: PersonalRecord | None) -> dict[str, list[str]]:
 
 
 def mask(text: str, known: dict[str, list[str]], vault: Vault) -> tuple[str, Vault]:
-    """Hide the citizen's known details, then every pattern ``redact`` knows."""
+    """Hide the citizen's known details, every pattern ``redact`` knows, then other names."""
     text, vault = mask_known(text, known, vault)
-    return redact(text, vault)
+    return mask_people(*redact(text, vault))
 
 
 def _mask_all(

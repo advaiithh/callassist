@@ -111,6 +111,17 @@ jobs:
             frontend/lighthouse-reports
           if-no-files-found: ignore
 
+  localmodels:
+    name: Local models · Docker test stage (lint, types, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds the image's test stage: the service layer with fake engines, no weights.
+      - name: Build and test
+        run: docker build --target test -t callassist-localmodels:test localmodels
+
   e2e:
     name: E2E · Playwright journeys, axe and PWA
     runs-on: ubuntu-latest

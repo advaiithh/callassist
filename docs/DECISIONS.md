@@ -384,3 +384,21 @@ Firebase Cloud Messaging web push is optional in BUILD_PROMPT. It would need VAP
 ### D-080 · Securing the cron endpoint
 - **The endpoint:** `POST /api/cron/reminders/` compares `X-Cron-Secret` with `CRON_SECRET` in constant time and refuses every call (403) when no secret is configured.
 - **The workflow:** `reminders.yml` runs at 03:30 UTC (09:00 IST). It skips with a notice until the `API_URL` and `CRON_SECRET` repository secrets exist, and retries for up to five minutes so a sleeping Render instance can wake. Its log shows counts only.
+
+### D-081 · Privacy mode is two switches, and both fail closed
+- **`SPEECH_PROVIDER=local`:** recordings go only to the self-hosted IndicConformer. The English comes from the self-hosted IndicTrans2. There is no cloud fallback, so a down service means "please type instead", not a silent upload to Gemini.
+- **`NER_PROVIDER=local`:** IndicNER finds people's names in what the citizen says or types, in their review edits, and in government replies. They are masked like the citizen's own details: the full name, and each word of 4 or more letters. If the service is down, the request fails (503) rather than sending names unmasked.
+
+Translation of letters still uses the configured LLM, with everything masked. Moving it to IndicTrans2 is a small follow-up.
+
+### D-082 · The model service is tested without its weights
+- **Weights:** about 3 GB, and IndicTrans2 is gated behind the owner's Hugging Face account. CI cannot download them.
+- **Engines:** the service hides the models behind three small engine interfaces. Unit tests use deterministic fakes (100% coverage of the service layer), and the backend's clients are contract-tested against a mocked service (respx).
+- **The image:** CI builds the Dockerfile's `test` stage, which installs the service and runs lint, mypy and tests inside the image.
+- **The real models:** they load only in `app/models.py`, which is exercised by the manual `pytest -m slow` latency test.
+
+### D-083 · Model libraries pinned to the transformers 4.x line
+`requirements-models.txt` pins torch 2.9.1, transformers 4.57.3 and IndicTransToolkit 1.1.1. Newer releases exist, but AI4Bharat's remote model code (`trust_remote_code`) was written for transformers 4.x. Upgrade them together, and only after re-running the slow test.
+
+### D-084 · The model service has its own key and listens only behind HTTPS
+`LOCAL_MODELS_KEY` (header `X-Local-Models-Key`, constant-time compare) guards every model call; `/health` stays open for container health checks. The deployment notes bind the container to localhost behind Caddy (automatic HTTPS) and open only ports 80 and 443 on the Oracle VM.

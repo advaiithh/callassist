@@ -75,6 +75,15 @@ GEMINI_EMBED_MODEL = env_str("GEMINI_EMBED_MODEL")
 GROQ_API_KEY = env_str("GROQ_API_KEY")
 GROQ_LLM_MODEL = env_str("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
 GROQ_ASR_MODEL = env_str("GROQ_ASR_MODEL", "whisper-large-v3")
+#: Privacy mode (Phase 9): ``local`` sends recordings only to the self-hosted models.
+SPEECH_PROVIDERS = ("gemini", "groq", "local")
+SPEECH_PROVIDER = env_choice("SPEECH_PROVIDER", SPEECH_PROVIDERS, default="gemini")
+#: ``local`` masks people's names with IndicNER before any text reaches an LLM.
+NER_PROVIDERS = ("none", "local")
+NER_PROVIDER = env_choice("NER_PROVIDER", NER_PROVIDERS, default="none")
+LOCAL_MODELS_URL = env_str("LOCAL_MODELS_URL", "http://localhost:9000")
+LOCAL_MODELS_KEY = env_str("LOCAL_MODELS_KEY")
+LOCAL_MODELS_TIMEOUT_SECONDS = env_int("LOCAL_MODELS_TIMEOUT_SECONDS", default=120, minimum=1)
 
 AI_TIMEOUT_SECONDS = env_int("AI_TIMEOUT_SECONDS", default=30, minimum=1)
 DAILY_AI_CALLS_PER_USER = env_int("DAILY_AI_CALLS_PER_USER", default=40, minimum=1)
