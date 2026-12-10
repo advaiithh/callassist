@@ -55,7 +55,16 @@ export default defineConfig({
       command: `${python} manage.py runserver 127.0.0.1:8000 --noreload`,
       cwd: '../backend',
       url: 'http://127.0.0.1:8000/api/health/',
-      env: { AI_MODE: 'fake', AUTH_MODE: 'fake', DATA_BACKEND: 'memory', DJANGO_DEBUG: '1' },
+      env: {
+        AI_MODE: 'fake',
+        AUTH_MODE: 'fake',
+        DATA_BACKEND: 'memory',
+        DJANGO_DEBUG: '1',
+        // Parallel test workers share one IP; the rate limits are tested in the backend suite.
+        THROTTLE_IP_RATE: '100000/min',
+        THROTTLE_USER_RATE: '100000/min',
+        THROTTLE_AI_RATE: '100000/min',
+      },
       reuseExistingServer: !isCI,
       timeout: 60_000,
     },

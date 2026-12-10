@@ -1,4 +1,7 @@
-"""``POST /api/cron/reminders/``: the daily reminder job, called by GitHub Actions.
+"""``POST /api/cron/reminders/``: the daily job, called by GitHub Actions.
+
+It sends today's deadline reminders, then deletes conversations (and their
+vaults) unused for ``SESSION_RETENTION_DAYS``.
 
 Protected by the ``X-Cron-Secret`` header (compared in constant time). With
 no ``CRON_SECRET`` configured the endpoint refuses every call. Calling it
@@ -8,7 +11,9 @@ also wakes a sleeping Render instance before the morning's first citizen.
 from __future__ import annotations
 
 import hmac
+import logging
 from collections.abc import Sequence
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -20,7 +25,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from cases.repository import get_repository
+from core.timeutil import utc_now
 from notifications.jobs import run_reminders
+
+logger = logging.getLogger("callassist.retention")
 
 
 def _send(subject: str, body: str, to_address: str) -> None:
@@ -39,9 +47,13 @@ class RemindersCronView(APIView):
         given = request.headers.get("X-Cron-Secret", "")
         if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
             raise PermissionDenied
+        repository = get_repository()
         run = run_reminders(
-            get_repository(), today=timezone.localdate(), app_url=settings.APP_URL, send=_send
+            repository, today=timezone.localdate(), app_url=settings.APP_URL, send=_send
         )
+        cutoff = utc_now() - timedelta(days=settings.SESSION_RETENTION_DAYS)
+        purged = repository.purge_sessions(cutoff)
+        logger.info("retention sessions_purged=%d", purged)
         return Response(
             {
                 "date": timezone.localdate().isoformat(),
@@ -49,5 +61,6 @@ class RemindersCronView(APIView):
                 "sent": run.sent,
                 "no_email": run.no_email,
                 "failed": run.failed,
+                "sessions_purged": purged,
             }
         )

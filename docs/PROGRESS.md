@@ -374,3 +374,32 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 | Clip | Audio | Transcription time | Per 30 s |
 |---|---|---|---|
 | (to be measured) | | | |
+
+## Phase 10: security and privacy hardening · 2026-12-10
+
+### Built
+- **Rate limits:** per IP, per user, and a tighter one for AI calls (D-088).
+- **Size limits** before reading: JSON 1 MB, uploads 2.4 MB (D-089).
+- **Strict CORS:** HTTPS origins only in production (the deploy fails otherwise), no cookies, a fixed header list.
+- **Security headers:** on the API, plus HSTS and HTTPS redirects in production. The **Firebase Hosting** config has a strict CSP and security headers (D-090).
+- **A log filter** that masks personal data in every line (D-092).
+- **Storage limitation:** conversations and their vaults are deleted 30 days after last use, by the daily job (D-091).
+- **CI security job:**
+  - pip-audit on every Python lock, with the reviewed model-image advisories listed (D-085);
+  - npm audit (frontend: high; Firebase tooling: critical, D-086);
+  - gitleaks over the whole history (`.gitleaks.toml`).
+- **Dependencies:** `@grpc/grpc-js` overridden to a patched release (D-087); AI4Bharat models pinned to exact commits (D-085).
+- **`docs/PRIVACY.md`** rewritten: what, where, why and how long; processors; the Gemini free-tier caveat; DPDP readiness with the owner's items; safeguards.
+- **"Delete all my data"** (built in Phase 6) is covered by tests here, and so is the new automatic purge.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ |
+| Backend tests | ✅ 900 passed (plus the emulator tests), adding:<br>• **24 hardening tests:** 429 per IP, per user and per AI call; 413 for oversized JSON and uploads; headers; CORS allow and deny; production HSTS, redirects and the refusal of `http://` origins (run in a subprocess); the log filter; the hosting CSP;<br>• **8 injection tests through the API:** fences hold for citizen text, review edits and replies; an obedient model gets a safe 503 with no smuggled authority; a reply cannot make the AI choose the next step |
+| `make audit` | ✅ backend and service locks: no known vulnerabilities; frontend: no high or critical; Firebase tooling: no critical (one high, D-086) |
+| Secrets | gitleaks runs in CI (see the CI run) |
+
+### Manual checks for the owner (Phase 10)
+1. Fill in the **Owner** items in `docs/PRIVACY.md`: the grievance contact, the age or guardian decision, the breach process, and the email provider.
+2. After deployment (Phase 12), check the live headers, for example with securityheaders.com, and that Google sign-in works under the CSP.

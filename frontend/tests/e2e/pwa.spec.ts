@@ -32,6 +32,18 @@ test.describe('installable PWA with an offline shell', () => {
     }
   });
 
+  test('has no inline scripts, so the hosting CSP (script-src self) holds', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const [, attributes = '', body = ''] of scripts) {
+      expect(attributes).toContain('src=');
+      expect(body.trim()).toBe('');
+    }
+    expect(html).not.toMatch(/\son[a-z]+=/i); // no inline event handlers either
+  });
+
   test('opens without a connection once it has been visited', async ({ page, context }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'CallAssist AI' })).toBeVisible();

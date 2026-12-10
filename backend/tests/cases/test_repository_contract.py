@@ -7,6 +7,7 @@ the emulator, which ``make test-backend`` starts automatically).
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -147,6 +148,25 @@ class TestSessions:
 
         assert repo.get_vault("u1", "s1") == {"[PHONE_0]": "9876543210"}
         assert repo.get_vault("u2", "s1") == {}
+
+    def test_purge_removes_old_sessions_and_their_vaults_only(
+        self, repo: UserDataRepository
+    ) -> None:
+        old, fresh, other_user = _session(), _session(), _session("u2")
+        old.updated_at = utc_now() - timedelta(days=40)
+        other_user.updated_at = utc_now() - timedelta(days=31)
+        for session in (old, fresh, other_user):
+            repo.save_session(session)
+            repo.save_vault(session.uid, session.id, {"[PHONE_0]": "9876543210"})
+
+        purged = repo.purge_sessions(utc_now() - timedelta(days=30))
+
+        assert purged == 2
+        assert repo.get_session("u1", old.id) is None
+        assert repo.get_vault("u1", old.id) == {}
+        assert repo.get_session("u2", other_user.id) is None
+        assert repo.get_session("u1", fresh.id) is not None
+        assert repo.get_vault("u1", fresh.id) == {"[PHONE_0]": "9876543210"}
 
 
 class TestDeleteUser:

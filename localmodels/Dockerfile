@@ -2,7 +2,7 @@
 # CallAssist local models: CPU-only, multi-arch (linux/amd64 and linux/arm64).
 #
 #   docker build -t callassist-localmodels .                         # all models
-#   docker build --secret id=hf_token,src=$HOME/.hf_token -t ... .   # gated IndicTrans2
+#   docker build --secret id=hf_token,src=$HOME/.hf_token -t ... .   # the models are gated
 #   docker build --build-arg MODELS=asr,ner -t ... .                 # a smaller image
 #   docker build --target test -t callassist-localmodels:test .      # unit tests only (CI)
 

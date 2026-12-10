@@ -28,7 +28,7 @@ PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-repor
 .PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers setup-localmodels hooks \
         dev dev-backend dev-frontend \
         test test-backend test-backend-fast test-rules test-frontend test-e2e \
-        lint lint-backend lint-frontend lint-firebase lint-localmodels format check lock smoke smoke-health samples conversation-samples eval deploy
+        lint lint-backend lint-frontend lint-firebase lint-localmodels audit format check lock smoke smoke-health samples conversation-samples eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
@@ -46,6 +46,7 @@ help:
 	$(info $(empty)  screens            refresh docs/screens/ from the Playwright journeys)
 	$(info $(empty)  demo-gif           record the escalation demo as docs/escalation-demo.gif)
 	$(info $(empty)  lint               ruff, ruff format, mypy, ESLint, Prettier, tsc)
+	$(info $(empty)  audit              dependency audit: pip-audit and npm audit)
 	$(info $(empty)  format             auto-fix formatting everywhere)
 	$(info $(empty)  check              lint, then test)
 	$(info $(empty)  smoke              live AI smoke test: one Hindi + one Tamil extraction (needs keys))
@@ -148,6 +149,13 @@ lint-localmodels:
 	cd localmodels && $(VENV_PY) -m ruff check .
 	cd localmodels && $(VENV_PY) -m ruff format --check .
 	cd localmodels && $(VENV_PY) -m mypy
+
+audit:
+	cd backend && $(VENV_PY) -m pip_audit --disable-pip --no-deps --progress-spinner off -r requirements.txt
+	cd backend && $(VENV_PY) -m pip_audit --disable-pip --no-deps --progress-spinner off -r requirements-dev.txt
+	cd backend && $(VENV_PY) -m pip_audit --disable-pip --no-deps --progress-spinner off -r ../localmodels/requirements.txt
+	cd frontend && npm audit --audit-level=high
+	cd firebase && npm audit --audit-level=critical
 
 format:
 	cd backend && $(VENV_PY) -m ruff check --fix-only .

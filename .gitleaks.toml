@@ -1,0 +1,13 @@
+# Secret scanning (CI job "Security"). The default rules, plus an allowlist for
+# values that are test-only by design and documented in the code next to them.
+title = "CallAssist gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test-only values: hermetic test settings and the offline demo's fake sign-in"
+regexes = [
+  '''test-only-not-a-secret''',
+  '''test-cron-secret''',
+]

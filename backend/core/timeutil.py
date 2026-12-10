@@ -42,6 +42,11 @@ class _MonotonicUtcClock:
             self._last = current
             return current
 
+    def reset(self) -> None:
+        """Forget the last time handed out (tests that freeze time far ahead call this)."""
+        with self._lock:
+            self._last = datetime.min.replace(tzinfo=UTC)
+
 
 _clock = _MonotonicUtcClock()
 
@@ -49,3 +54,8 @@ _clock = _MonotonicUtcClock()
 def utc_now() -> datetime:
     """Return the current UTC time, strictly later than any earlier call in this process."""
     return _clock.now()
+
+
+def reset_clock() -> None:
+    """Let ``utc_now()`` follow real (or frozen) time again; for test isolation only."""
+    _clock.reset()

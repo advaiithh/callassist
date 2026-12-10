@@ -9,6 +9,7 @@ that is read only when the final draft is assembled on the server.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -61,4 +62,8 @@ class SessionRepository(Protocol):
 
     def get_vault(self, uid: str, session_id: str) -> dict[str, str]:
         """Return the vault (empty if none)."""
+        ...
+
+    def purge_sessions(self, updated_before: datetime) -> int:
+        """Delete every session (and its vault) last updated before the cutoff; return how many."""
         ...

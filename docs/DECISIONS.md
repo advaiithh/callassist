@@ -402,3 +402,60 @@ Translation of letters still uses the configured LLM, with everything masked. Mo
 
 ### D-084 · The model service has its own key and listens only behind HTTPS
 `LOCAL_MODELS_KEY` (header `X-Local-Models-Key`, constant-time compare) guards every model call; `/health` stays open for container health checks. The deployment notes bind the container to localhost behind Caddy (automatic HTTPS) and open only ports 80 and 443 on the Oracle VM.
+
+### D-085 · Model-image advisories: reviewed, listed, pinned at the source
+pip-audit reports advisories for `torch` 2.9.1 and `transformers` 4.57.3 in `localmodels/requirements-models.txt`. Fixes need torch ≥ 2.10 and transformers ≥ 5.10, which the AI4Bharat remote code is not known to support (D-083).
+
+**Why they don't apply here:** each advisory needs an attacker-controlled checkpoint, `config.json` or model repository, or code the service never runs (`Trainer`, `save_pretrained`, `torch.jit`, custom generate).
+- The image loads three fixed AI4Bharat repositories, downloaded at build time.
+- At runtime it is offline (`TRANSFORMERS_OFFLINE=1`) and runs as a non-root user.
+- It only receives audio samples and text.
+
+**Pinned at the source:** the remaining trust boundary is the model repositories themselves, because `trust_remote_code` runs their code. `scripts/download_models.py` therefore pins each repository to an exact commit. All four are gated, which corrects D-082 (not only IndicTrans2).
+
+**In CI:** the reviewed advisory ids are listed in the security job, so any new advisory still fails the build. Revisit when upgrading the model stack.
+
+### D-086 · `tar` in the Firebase tooling: dev-only, waits for firebase-tools
+npm audit reports a high advisory for `tar` 7.x, pulled in by `firebase-tools`, the emulator CLI used in tests. The fix is `tar` 8, under two weeks old, and even the latest firebase-tools still requires `tar` ^7.5.21.
+
+**Why it is low risk:** tar only unpacks the emulator archives firebase-tools downloads from Google over HTTPS. It never sees user input and is not part of the deployed app.
+
+**In CI:** the security job fails on critical advisories in `firebase/` and on high ones everywhere else. Revisit when firebase-tools moves to tar 8.
+
+### D-087 · `@grpc/grpc-js` overridden to 1.14.7
+`firebase@13.4.0` pins `@grpc/grpc-js` 1.9.x, which has high advisories. The fix ships in `firebase@13.5.0`, published the day before this phase, which is too new to adopt (the two-week rule).
+
+**The fix:** both npm packages override `@grpc/grpc-js` to 1.14.7: patched, over a month old, and the version the newer Firestore SDK and firebase-tools already use.
+
+**Impact:**
+- **The web app:** grpc is Node-only, and the web app bundles only Firebase Auth, so nothing changes there.
+- **Node:** the Firestore rules tests run Firestore from Node, and they pass with the override.
+
+### D-088 · Rate limits: per IP, per user, and for AI calls
+DRF throttles key on the client IP (every request), the Firebase uid (signed-in requests) and the uid again for AI calls (`AiThrottle`, 20/min by default). AI calls also count against the daily AI quota.
+- **Live rates:** rates are read on every request from `THROTTLE_*_RATE`, not frozen at import.
+- **Proxies:** `NUM_PROXIES` (1 on Render) decides which `X-Forwarded-For` hop is the client, so it can't be spoofed.
+- **Health:** `/api/health/` stays unthrottled for Render's health checks and the cold-start screen.
+- **Counters:** these live in the local-memory cache, which is right for the single free-tier process. Use Redis if the service scales out.
+
+### D-089 · Size limits, checked before reading
+A middleware refuses bodies whose declared length is over the limit, with a JSON 413, before Django reads them:
+- JSON and forms: 1 MB (`DATA_UPLOAD_MAX_MEMORY_SIZE`);
+- multipart uploads: 2.4 MB (`MAX_REQUEST_BYTES`).
+
+The views still check the real recording (60 s, WAV) and photo (2 MB, JPEG/PNG/WebP by magic bytes).
+
+### D-090 · Headers and CSP
+- **API:** every `/api/` response gets `Cache-Control: no-store` (it can carry personal data), `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, a restrictive `Permissions-Policy`, nosniff, `X-Frame-Options: DENY` and COOP. HSTS (1 year, preload) and HTTPS redirects are on in production.
+- **Web app (Firebase Hosting):**
+  - **CSP:** `script-src 'self' https://apis.google.com` (Google sign-in) with no inline scripts (an e2e test checks the built `index.html`), and `frame-ancestors 'none'`.
+  - **COOP:** `same-origin-allow-popups`, which popup sign-in needs.
+  - **Cache:** the app shell and service worker are never cached stale.
+  - **Inline styles:** `style-src` allows `'unsafe-inline'` only because React sets a few `style` attributes (the level meter). Scripts never run inline.
+- **Phase 12:** the API host in `connect-src` is the intended Render host; check it when the deployment URL is known.
+
+### D-091 · Storage limitation: conversations expire after 30 days
+The daily job (`/api/cron/reminders/`) now also deletes every conversation, and its vault, unused for `SESSION_RETENTION_DAYS` (30). Saved cases and typed details stay until the citizen deletes them. `delete_user` still erases everything at once.
+
+### D-092 · A log filter as the safety net
+`core.logfilter.RedactPersonalData` runs on the console handler, so it covers every logger, including third-party ones. It rewrites any line containing a phone number, email, Aadhaar, PAN, account number or PIN code with placeholders. It never drops a line. The code itself already logs metadata only.

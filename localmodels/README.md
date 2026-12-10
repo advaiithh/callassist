@@ -5,7 +5,7 @@ A small FastAPI service that runs AI4Bharat's open models on CPU. In privacy mod
 | Endpoint | Model | Used when |
 |---|---|---|
 | `POST /asr` (multipart `audio` WAV, `language`) | [`ai4bharat/indic-conformer-600m-multilingual`](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual) (22 languages, CTC) | `SPEECH_PROVIDER=local` |
-| `POST /translate` (`text`, `source`, `target`) | [`indictrans2-indic-en-dist-200M`](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [`indictrans2-en-indic-dist-200M`](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M) (**gated**) | the English of a local transcript |
+| `POST /translate` (`text`, `source`, `target`) | [`indictrans2-indic-en-dist-200M`](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [`indictrans2-en-indic-dist-200M`](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M) | the English of a local transcript |
 | `POST /ner` (`text`) | [`ai4bharat/IndicNER`](https://huggingface.co/ai4bharat/IndicNER) | `NER_PROVIDER=local` |
 | `GET /health` | which models loaded | always (no key needed) |
 
@@ -25,7 +25,7 @@ LOCALMODELS_FAKE=1 .venv/Scripts/python -m uvicorn app.main:create_app --factory
 
 ### With the real models (Docker, CPU, x86-64 or ARM64)
 
-1. **Accept the terms:** sign in to Hugging Face and accept the terms of both IndicTrans2 models (they are gated).
+1. **Accept the terms:** sign in to Hugging Face and accept the terms of all four model repositories above (they are gated). The build downloads the exact commits pinned in `scripts/download_models.py`.
 2. **Create a token:** make a *read* token and save it to a file outside the repository, for example `~/.hf_token`.
 3. **Build:** the weights download at build time, about 3 GB in all.
 
@@ -33,7 +33,7 @@ LOCALMODELS_FAKE=1 .venv/Scripts/python -m uvicorn app.main:create_app --factory
    docker build --secret id=hf_token,src=$HOME/.hf_token -t callassist-localmodels localmodels
    ```
 
-   Use `--build-arg MODELS=asr,ner` to skip the gated translation models.
+   Use `--build-arg MODELS=asr,ner` to build without the translation models.
 4. **Run:**
 
    ```bash
@@ -83,4 +83,4 @@ The test prints the seconds per clip and per 30 seconds of audio.
 
 ## Licences
 
-Each AI4Bharat model has its own licence and terms on its model card; the IndicTrans2 models are also gated. Read and accept them before building. This service downloads the weights at build time and does not redistribute them.
+Each AI4Bharat model has its own licence and terms on its model card, and all four repositories are gated. Read and accept them before building. This service downloads the weights at build time and does not redistribute them.

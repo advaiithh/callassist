@@ -12,6 +12,8 @@ freezegun
 ruff
 pre-commit
 pip-tools
+# Dependency vulnerability audit (CI and make audit).
+pip-audit==2.10.1
 
 # Type checking. mypy is held below 1.19 on purpose: 1.19+ needs the compiled
 # `librt` extension, which Windows Smart App Control blocks (see DECISIONS.md, D-004).

@@ -17,6 +17,7 @@ import functools
 import threading
 from collections import defaultdict
 from collections.abc import Iterator
+from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
 from django.conf import settings
@@ -166,6 +167,19 @@ class InMemoryCaseRepository:
         with self._lock:
             return dict(self._vaults[uid].get(session_id, {}))
 
+    def purge_sessions(self, updated_before: datetime) -> int:
+        with self._lock:
+            stale = [
+                (uid, session_id)
+                for uid, sessions in self._sessions.items()
+                for session_id, session in sessions.items()
+                if session.updated_at < updated_before
+            ]
+            for uid, session_id in stale:
+                self._sessions[uid].pop(session_id, None)
+                self._vaults[uid].pop(session_id, None)
+        return len(stale)
+
     # account -------------------------------------------------------------
     def delete_user(self, uid: str) -> None:
         with self._lock:
@@ -276,6 +290,17 @@ class FirestoreCaseRepository:
         snapshot = self._collection(uid, "vaults").document(session_id).get()
         values = (snapshot.to_dict() or {}).get("values", {}) if snapshot.exists else {}
         return {str(key): str(value) for key, value in values.items()}
+
+    def purge_sessions(self, updated_before: datetime) -> int:
+        purged = 0
+        # A collection-group scan with no filter needs no extra index (D-077).
+        for snapshot in self._db.collection_group("sessions").stream():
+            session = Session.model_validate(snapshot.to_dict() or {})
+            if session.updated_at < updated_before:
+                snapshot.reference.delete()
+                self._collection(session.uid, "vaults").document(session.id).delete()
+                purged += 1
+        return purged
 
     # account -------------------------------------------------------------
     def delete_user(self, uid: str) -> None:

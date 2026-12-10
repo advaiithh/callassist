@@ -11,7 +11,7 @@ from django.core import mail
 from freezegun import freeze_time
 from rest_framework.test import APIClient
 
-import notifications.views  # noqa: F401 - build its models before time is frozen
+import core.urls  # noqa: F401 - load every view (and its models) before time is frozen
 from accounts.personal import PersonalDetails
 from cases.models import Case, CaseCreate
 from cases.repository import InMemoryCaseRepository, get_repository
@@ -316,6 +316,26 @@ class TestCronEndpoint:
         assert (first["sent"], second["sent"]) == (1, 0)
         assert first["date"] == "2026-11-24"
         assert len(mail.outbox) == 1
+
+    def test_the_daily_job_also_purges_old_conversations(
+        self, alice: APIClient, anonymous: APIClient, settings: Any
+    ) -> None:
+        settings.SESSION_RETENTION_DAYS = 30
+        with freeze_time("2026-10-01 10:00:00+05:30"):
+            old = alice.post(
+                "/api/analyze/", {"text": "My pension stopped", "language": "en"}, format="json"
+            ).json()["session"]["id"]
+        with freeze_time("2026-11-20 10:00:00+05:30"):
+            recent = alice.post(
+                "/api/analyze/", {"text": "My pension stopped", "language": "en"}, format="json"
+            ).json()["session"]["id"]
+
+        body = cron(anonymous, date(2026, 11, 24)).json()
+
+        repo = get_repository()
+        assert body["sessions_purged"] == 1
+        assert repo.get_session("alice", old) is None
+        assert repo.get_session("alice", recent) is not None
 
     @pytest.mark.parametrize("headers", [{}, {"HTTP_X_CRON_SECRET": "wrong"}])
     def test_a_wrong_or_missing_secret_is_403(

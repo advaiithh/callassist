@@ -26,5 +26,8 @@ os.environ["CRON_SECRET"] = "test-cron-secret"  # noqa: S105 - test-only value
 os.environ["APP_URL"] = "https://callassist.example"
 os.environ["SPEECH_PROVIDER"] = "gemini"
 os.environ["NER_PROVIDER"] = "none"
+# Generous limits so unrelated tests never trip them; tests/core/test_hardening.py sets small ones.
+for _scope in ("IP", "USER", "AI"):
+    os.environ[f"THROTTLE_{_scope}_RATE"] = "100000/min"
 
 from core.settings import *  # noqa: E402

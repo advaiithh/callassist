@@ -106,3 +106,13 @@ def resolve_secret_key(raw: str, *, debug: bool) -> str:
         return DEV_SECRET_KEY
     msg = "DJANGO_SECRET_KEY must be set to a long random value when DJANGO_DEBUG is off."
     raise ImproperlyConfigured(msg)
+
+
+def check_cors_origins(origins: Sequence[str], *, debug: bool) -> None:
+    """Refuse a wildcard or plain-HTTP origin outside development."""
+    if debug:
+        return
+    for origin in origins:
+        if origin == "*" or not origin.startswith("https://"):
+            msg = f"CORS_ALLOWED_ORIGINS must list https:// origins in production, not {origin!r}."
+            raise ImproperlyConfigured(msg)

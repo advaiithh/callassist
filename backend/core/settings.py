@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from core.env import (
+    check_cors_origins,
     ensure_safe_for_production,
     env_bool,
     env_choice,
@@ -43,6 +44,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.RequestSizeLimitMiddleware",
+    "core.middleware.ApiSecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -96,7 +99,11 @@ MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=2_000_000, minimum=1)
 # Uploads (recordings, photos) stay in memory and are never written to disk.
 FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.MemoryFileUploadHandler"]
 FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 64 * 1024
-DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 64 * 1024
+#: Non-file request data (JSON bodies, form fields): the largest is a draft with edits.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+#: Any body larger than this is refused before it is read (a recording or photo plus
+#: the multipart envelope fits comfortably).
+MAX_REQUEST_BYTES = env_int("MAX_REQUEST_BYTES", default=2_400_000, minimum=1024)
 
 # --------------------------------------------------------------------------- auth and data
 AUTH_MODES = ("firebase", "fake")
@@ -128,6 +135,9 @@ EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
 EMAIL_TIMEOUT = 20
 DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "CallAssist AI <reminders@localhost>")
+#: Conversations (masked turns) and their vaults (the real values behind the placeholders)
+#: are deleted this many days after their last use, by the daily job (storage limitation).
+SESSION_RETENTION_DAYS = env_int("SESSION_RETENTION_DAYS", default=30, minimum=1)
 
 # --------------------------------------------------------------------------- API
 REST_FRAMEWORK = {
@@ -138,15 +148,46 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     # No django.contrib.auth: anonymous requests carry no user object at all.
     "UNAUTHENTICATED_USER": None,
+    "DEFAULT_THROTTLE_CLASSES": ["core.throttling.IpThrottle", "core.throttling.UserThrottle"],
+    # How many proxies sit in front (Render: 1), so the client IP is read from the right
+    # X-Forwarded-For hop and cannot be spoofed by the client.
+    "NUM_PROXIES": env_int("NUM_PROXIES", default=0, minimum=0),
+}
+
+#: Read on every request (core/throttling.py). AI calls also count against the daily quota.
+THROTTLE_RATES = {
+    "ip": env_str("THROTTLE_IP_RATE", "120/min"),
+    "user": env_str("THROTTLE_USER_RATE", "120/min"),
+    "ai": env_str("THROTTLE_AI_RATE", "20/min"),
+}
+
+CACHES = {
+    # Throttle counters. One process on the free plan; use Redis if you scale out.
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
 }
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", default=["http://localhost:5173"])
-CORS_ALLOW_CREDENTIALS = False
+check_cors_origins(CORS_ALLOWED_ORIGINS, debug=DEBUG)
+CORS_ALLOW_CREDENTIALS = False  # bearer tokens, never cookies
+CORS_URLS_REGEX = r"^/api/.*$"
+CORS_ALLOW_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+CORS_ALLOW_HEADERS = ("accept", "authorization", "content-type")
+CORS_PREFLIGHT_MAX_AGE = 3600
 
 # --------------------------------------------------------------------------- security
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+if not DEBUG:
+    # Render terminates TLS and says so in X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", default=True)
+    # Render's own health checks come over plain HTTP inside its network.
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
+    SECURE_HSTS_SECONDS = 31_536_000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 # --------------------------------------------------------------------------- logging
 LOGGING = {
@@ -155,8 +196,11 @@ LOGGING = {
     "formatters": {
         "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
     },
+    # Safety net: masks phone numbers, emails, Aadhaar, PAN, accounts and PIN codes in
+    # every line, whatever logged it (core/logfilter.py).
+    "filters": {"redact": {"()": "core.logfilter.RedactPersonalData"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        "console": {"class": "logging.StreamHandler", "formatter": "plain", "filters": ["redact"]},
     },
     "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO").upper()},
 }

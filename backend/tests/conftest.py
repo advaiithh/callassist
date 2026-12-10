@@ -15,6 +15,7 @@ from pytest_django.fixtures import Settings
 from rest_framework.test import APIClient
 
 from cases.repository import reset_memory_repository
+from core.timeutil import reset_clock
 
 if TYPE_CHECKING:
     from google.cloud import firestore
@@ -40,10 +41,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 @pytest.fixture(autouse=True)
 def _fresh_memory_repository() -> Iterator[None]:
-    """Give every test an empty in-memory store."""
+    """Give every test an empty in-memory store, and a clock that follows its own time."""
     reset_memory_repository()
+    reset_clock()
     yield
     reset_memory_repository()
+    reset_clock()
 
 
 def make_client(uid: str | None) -> APIClient:

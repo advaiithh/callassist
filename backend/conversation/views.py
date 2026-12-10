@@ -15,6 +15,7 @@ from rest_framework.parsers import BaseParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from ai.audio import InvalidAudioError, validate_wav
@@ -24,6 +25,7 @@ from ai.tts import MAX_SPEAK_CHARACTERS, speak
 from cases.repository import get_repository
 from conversation.engine import ConversationError, Draft, DraftEdit, analyze, draft
 from core.api import ai_error_to_api, current_uid, parse_body
+from core.throttling import AI_THROTTLES
 from legal.data import find_language, load_languages
 from legal.router import Route
 
@@ -48,6 +50,8 @@ def _require_language(code: object) -> str:
 
 class TranscribeView(APIView):
     """``POST /api/transcribe/``: multipart ``audio`` (16 kHz WAV) and ``language``."""
+
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
 
     parser_classes: Sequence[type[BaseParser]] = (MultiPartParser,)
 
@@ -95,6 +99,8 @@ class SpeakBody(BaseModel):
 
 class SpeakView(APIView):
     """``POST /api/speak/``: WAV audio, or ``{"fallback": "browser"}``."""
+
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
 
     parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
 
@@ -181,6 +187,8 @@ class AnalyzeBody(BaseModel):
 class AnalyzeView(APIView):
     """``POST /api/analyze/``: one conversation turn."""
 
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
+
     parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
 
     def post(self, request: Request) -> Response:
@@ -244,6 +252,8 @@ class DraftBody(BaseModel):
 
 class DraftView(APIView):
     """``POST /api/draft/``: the final documents for a confirmed conversation."""
+
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
 
     parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
 

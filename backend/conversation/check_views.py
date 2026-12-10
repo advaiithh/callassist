@@ -21,6 +21,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import BaseParser, JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from ai.checks import read_letter
@@ -40,6 +41,7 @@ from conversation.escalate import (
 )
 from conversation.views import SESSION_ID_PATTERN, PayloadTooLarge, draft_json
 from core.api import ai_error_to_api, current_uid, parse_body
+from core.throttling import AI_THROTTLES
 from core.timeutil import utc_now
 from legal.escalation import InvalidTransitionError
 
@@ -98,6 +100,7 @@ def _days_left(day: date | None) -> int | None:
 
 class _CheckView(APIView):
     parser_classes: Sequence[type[BaseParser]] = (MultiPartParser, JSONParser)
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
 
     def _start(self, request: Request) -> tuple[str, Case, ReplyBody, str, str | None]:
         uid = current_uid(request)
@@ -213,6 +216,7 @@ class NextDraftView(APIView):
     """``POST /api/cases/{id}/next-draft/``: the next document, from the case's timeline."""
 
     parser_classes: Sequence[type[BaseParser]] = (JSONParser,)
+    throttle_classes: Sequence[type[BaseThrottle]] = AI_THROTTLES
 
     def post(self, request: Request, case_id: str) -> Response:
         """Write the requested document in English and the case's language."""
