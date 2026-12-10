@@ -1,0 +1,238 @@
+{
+  "note": "Scripted readings of closure replies and PIO replies for AI_MODE=fake. The first fixture whose keyword appears in the reply wins, so specific fixtures come before general ones. 'addressed' says which points the reply deals with: all, none or first.",
+  "closure": [
+    {
+      "id": "blank",
+      "keywords": [],
+      "text": "",
+      "verdict": "unclear",
+      "addressed": "none",
+      "reasons": ["The reply is empty."]
+    },
+    {
+      "id": "unreadable",
+      "keywords": ["[unreadable]", "illegible"],
+      "text": "[unreadable] ### ~~ l1l1 %%",
+      "verdict": "unclear",
+      "addressed": "none",
+      "reasons": ["The reply could not be read."]
+    },
+    {
+      "id": "partial_pension",
+      "keywords": ["arrears for march to may will be examined"],
+      "text": "Your pension has been restored from June 2026. The arrears for March to May will be examined separately.",
+      "verdict": "partially_resolved",
+      "addressed": "first",
+      "reasons": [
+        "The pension was restarted, but the arrears were not paid.",
+        "No date is given for the arrears."
+      ]
+    },
+    {
+      "id": "partial_civic",
+      "keywords": ["drainage work will be taken up later"],
+      "text": "The streetlight on Ward 12 main road has been repaired. The drainage work will be taken up later as per availability of funds.",
+      "verdict": "partially_resolved",
+      "addressed": "first",
+      "reasons": ["Only the streetlight was repaired; the drainage work has no date."]
+    },
+    {
+      "id": "fixed_pension",
+      "keywords": ["have been credited to your bank account"],
+      "text": "Your family pension has been restored and the arrears from March 2026 have been credited to your bank account on 02-12-2026.",
+      "verdict": "resolved",
+      "addressed": "all",
+      "reasons": ["The pension was restored and the arrears were paid on a stated date."]
+    },
+    {
+      "id": "fixed_road",
+      "keywords": ["the road has been repaired"],
+      "text": "The road has been repaired and the potholes filled on 28-11-2026. Photographs of the completed work are attached.",
+      "verdict": "resolved",
+      "addressed": "all",
+      "reasons": ["The work was done on a stated date, with photographs."]
+    },
+    {
+      "id": "fixed_ration",
+      "keywords": ["ration card has been issued"],
+      "text": "Your ration card has been issued and dispatched by post on 25-11-2026.",
+      "verdict": "resolved",
+      "addressed": "all",
+      "reasons": ["The card was issued and posted on a stated date."]
+    },
+    {
+      "id": "forwarded_state",
+      "keywords": ["forwarded to the state government"],
+      "text": "The grievance has been forwarded to the State Government for necessary action. The case is closed at our end.",
+      "verdict": "transferred",
+      "addressed": "none",
+      "reasons": ["The grievance was forwarded, not resolved.", "No action was reported."]
+    },
+    {
+      "id": "forwarded_department",
+      "keywords": ["transferred to the concerned department"],
+      "text": "Your grievance has been transferred to the concerned department for appropriate action.",
+      "verdict": "transferred",
+      "addressed": "none",
+      "reasons": ["The grievance was transferred without any action on it."]
+    },
+    {
+      "id": "not_pertaining",
+      "keywords": ["does not pertain to this department"],
+      "text": "The matter does not pertain to this department. Hence the grievance is closed.",
+      "verdict": "rejected_with_reason",
+      "addressed": "none",
+      "reasons": [
+        "The office says the matter is not its own, but does not say which office it belongs to."
+      ]
+    },
+    {
+      "id": "rejected_eligibility",
+      "keywords": ["not eligible under the scheme"],
+      "text": "Your application is rejected as the applicant is not eligible under the scheme guidelines (income above the limit).",
+      "verdict": "rejected_with_reason",
+      "addressed": "none",
+      "reasons": ["The grievance was rejected because of the income limit."]
+    },
+    {
+      "id": "rejected_documents",
+      "keywords": ["documents submitted were incomplete"],
+      "text": "The request cannot be accepted because the documents submitted were incomplete.",
+      "verdict": "rejected_with_reason",
+      "addressed": "none",
+      "reasons": [
+        "The grievance was rejected for incomplete documents, without saying which ones."
+      ]
+    },
+    {
+      "id": "under_examination",
+      "keywords": ["under examination"],
+      "text": "The matter is under examination. You will be informed in due course.",
+      "verdict": "generic_reply",
+      "addressed": "none",
+      "reasons": ["A standard message with no action and no date."]
+    },
+    {
+      "id": "necessary_action",
+      "keywords": ["necessary action will be taken", "noted for necessary action"],
+      "text": "Your grievance has been noted. Necessary action will be taken.",
+      "verdict": "generic_reply",
+      "addressed": "none",
+      "reasons": ["A promise of action with no detail or date."]
+    },
+    {
+      "id": "disposed",
+      "keywords": ["disposed of", "approach the concerned office"],
+      "text": "Grievance disposed of. Kindly approach the concerned office.",
+      "verdict": "generic_reply",
+      "addressed": "none",
+      "reasons": ["The grievance was closed without dealing with it."]
+    }
+  ],
+  "closure_default": {
+    "verdict": "generic_reply",
+    "addressed": "none",
+    "reasons": ["The reply does not say what was done."]
+  },
+  "rti": [
+    {
+      "id": "complete",
+      "keywords": ["copies of the measurement book are enclosed"],
+      "text": "Point 1: Copies of the measurement book are enclosed (12 pages). Point 2: The work orders dated 10-03-2026 are enclosed. If not satisfied, you may appeal to the First Appellate Authority, Shri R. Mehta, Superintending Engineer, PWD Circle Office, Pune, within 30 days.",
+      "refusal": false,
+      "gives_reasons": true,
+      "faa_details_present": true,
+      "sections_cited": [],
+      "addressed": "all",
+      "summary": "All the information was supplied, with the appeal details."
+    },
+    {
+      "id": "section8_bare",
+      "keywords": ["exempted under section 8 of the rti act"],
+      "text": "The information sought is exempted under Section 8 of the RTI Act and hence cannot be provided.",
+      "refusal": true,
+      "gives_reasons": false,
+      "faa_details_present": false,
+      "sections_cited": ["8"],
+      "addressed": "none",
+      "summary": "All the information was refused under Section 8, with no clause and no reason."
+    },
+    {
+      "id": "section8_clause",
+      "keywords": ["section 8(1)(j)"],
+      "text": "The information relates to the personal details of a third party and is exempt under Section 8(1)(j), as its disclosure has no relationship to any public activity or interest. Appeal lies to the First Appellate Authority, Joint Secretary (Admin), within 30 days.",
+      "refusal": true,
+      "gives_reasons": true,
+      "faa_details_present": true,
+      "sections_cited": ["8(1)(j)"],
+      "addressed": "none",
+      "summary": "Refused under Section 8(1)(j) with reasons, and with the appeal details."
+    },
+    {
+      "id": "partial",
+      "keywords": ["information on point 3 is being collected"],
+      "text": "Point 1: The sanctioned amount was Rs 42 lakh. Point 2: Copy of the tender notice enclosed. Information on point 3 is being collected and will be sent later. First Appellate Authority: Deputy Commissioner, Municipal Corporation.",
+      "refusal": false,
+      "gives_reasons": true,
+      "faa_details_present": true,
+      "sections_cited": [],
+      "addressed": "first_two",
+      "summary": "Two items were answered; the third was not."
+    },
+    {
+      "id": "no_faa",
+      "keywords": ["the requested copies are enclosed herewith"],
+      "text": "The requested copies are enclosed herewith.",
+      "refusal": false,
+      "gives_reasons": true,
+      "faa_details_present": false,
+      "sections_cited": [],
+      "addressed": "all",
+      "summary": "The copies were supplied, but the appeal details are missing."
+    },
+    {
+      "id": "late",
+      "keywords": ["regret the delay in replying"],
+      "text": "We regret the delay in replying. The information is enclosed. First Appellate Authority: Director (Admin), Room 210.",
+      "refusal": false,
+      "gives_reasons": true,
+      "faa_details_present": true,
+      "sections_cited": [],
+      "addressed": "all",
+      "summary": "The information was supplied, late."
+    },
+    {
+      "id": "vague_refusal",
+      "keywords": ["cannot be provided at this stage"],
+      "text": "The information cannot be provided at this stage.",
+      "refusal": true,
+      "gives_reasons": false,
+      "faa_details_present": false,
+      "sections_cited": [],
+      "addressed": "none",
+      "summary": "Refused with no section, no reason and no appeal details."
+    },
+    {
+      "id": "no_reply",
+      "keywords": [],
+      "text": "",
+      "refusal": false,
+      "gives_reasons": true,
+      "faa_details_present": false,
+      "sections_cited": [],
+      "addressed": "none",
+      "summary": "No reply was received."
+    }
+  ],
+  "rti_default": {
+    "refusal": false,
+    "gives_reasons": true,
+    "faa_details_present": false,
+    "sections_cited": [],
+    "addressed": "all",
+    "summary": "The reply supplies the information."
+  },
+  "documents": {
+    "default": "The grievance has been forwarded to the State Government for necessary action. The case is closed at our end."
+  }
+}

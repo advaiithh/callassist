@@ -89,19 +89,44 @@ sequenceDiagram
     C->>C: files on the official portal
 ```
 
-## Where Phase 0 stands
+## After filing: replies and escalation (Phase 7)
 
-Only the skeleton exists: `GET /api/health/`, the Home page that calls it, the toolchain and CI. Each later phase fills one package. The docstring in each package's `__init__.py` names its phase.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Citizen
+    participant P as PWA
+    participant A as Django API
+    participant AI as Gemini / Groq
+    participant L as legal/ engine
+
+    C->>P: pastes or photographs the reply
+    P->>A: POST /api/check-closure/ (text or image ≤ 2 MB)
+    A->>AI: photo → verbatim text (vision; never stored)
+    A->>A: mask patterns + the citizen's own name and address
+    A->>AI: label the reply against the case's points
+    AI-->>A: ClosureVerdict (validated)
+    A->>L: verdict × stage × appeal window → next step
+    A-->>P: verdict · points answered · next step and last day
+    C->>P: "Write it for me"
+    P->>A: POST /api/cases/{id}/next-draft/
+    A->>L: template filled from the case's dates
+    A->>AI: translate (masked)
+    A-->>P: the appeal or RTI, ready to file
+```
+
+## Where each phase lives
+
+The docstring in each package's `__init__.py` names its phase; [PROGRESS.md](PROGRESS.md) records what each phase delivered.
 
 | Package | Phase |
 |---|---|
 | `backend/core` | 0 (settings, health, error handlers) |
-| `backend/accounts`, `backend/cases` | 1 |
-| `backend/legal` | 2 |
-| `backend/ai` | 3–4 |
-| `backend/conversation` | 5 |
-| `frontend/src/pages` (full flow) | 6 |
-| closure and RTI-reply checkers | 7 |
+| `backend/accounts`, `backend/cases` | 1 (and case events in 6) |
+| `backend/legal` | 2 (and `closure.py`, `rti_reply.py` in 7) |
+| `backend/ai` | 3–4 (and `checks.py`, vision in 7) |
+| `backend/conversation` | 5 (and `escalate.py` in 7) |
+| `frontend/src` (full flow, dashboard, PWA) | 6–7 |
 | `backend/notifications` | 8 |
 | `localmodels/` | 9 |
 | `eval/` | 11 |

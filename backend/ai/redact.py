@@ -34,7 +34,7 @@ _PHONE = re.compile(r"(?<![\d+])(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\
 _ACCOUNT = re.compile(r"(?<!\d)\d{9,18}(?!\d)")
 _PIN = re.compile(r"(?<!\d)[1-9]\d{2} ?\d{3}(?!\d)")
 _CURRENCY_BEFORE = re.compile(r"(?:\brs\.?|\binr|₹|\brupees?)\s*$", re.IGNORECASE)
-_PLACEHOLDER = re.compile(r"\[(?:EMAIL|PAN|AADHAAR|PHONE|ACCOUNT|PIN)_\d+\]")
+_PLACEHOLDER = re.compile(r"\[(?:EMAIL|PAN|AADHAAR|PHONE|ACCOUNT|PIN|NAME|ADDRESS)_\d+\]")
 
 # Verhoeff tables (dihedral group D5), as used by UIDAI for the Aadhaar check digit.
 _D = (
@@ -157,3 +157,43 @@ def redact(text: str, vault: Mapping[str, str] | None = None) -> tuple[str, Vaul
 def restore(text: str, vault: Mapping[str, str]) -> str:
     """Put the original values back. Unknown placeholders are left as they are."""
     return _PLACEHOLDER.sub(lambda match: vault.get(match.group(), match.group()), text)
+
+
+#: Known values shorter than this are left alone: they would match ordinary words.
+MIN_KNOWN_LENGTH = 4
+
+
+def _known_replacer(vault: Vault, label: str) -> Callable[[re.Match[str]], str]:
+    def replace(match: re.Match[str]) -> str:
+        return _placeholder(vault, label, match.group())
+
+    return replace
+
+
+def mask_known(
+    text: str, known: Mapping[str, list[str]], vault: Mapping[str, str] | None = None
+) -> tuple[str, Vault]:
+    """Mask values the caller already knows, such as a citizen's typed name and address.
+
+    ``known`` maps a label (``NAME`` or ``ADDRESS``) to the values to hide. Matching
+    ignores case and spacing differences; the longest values are replaced first,
+    so a full name is one placeholder and a lone surname still gets one.
+    """
+    result_vault: Vault = dict(vault or {})
+    values = sorted(
+        (
+            (label, " ".join(value.split()))
+            for label, items in known.items()
+            for value in items
+            if len(value.strip()) >= MIN_KNOWN_LENGTH
+        ),
+        key=lambda pair: len(pair[1]),
+        reverse=True,
+    )
+    for label, value in values:
+        pattern = re.compile(
+            r"(?<!\w)" + r"\s+".join(re.escape(part) for part in value.split()) + r"(?!\w)",
+            re.IGNORECASE,
+        )
+        text = pattern.sub(_known_replacer(result_vault, label), text)
+    return text, result_vault

@@ -17,6 +17,7 @@ from google.genai import errors, types
 from ai.audio import pcm_to_wav, sample_rate_from_mime
 from ai.base import LLMRequest, LLMResponse, SpeechResult
 from ai.errors import ProviderError
+from ai.schemas import DocumentText
 
 _TOO_MANY_REQUESTS = 429
 _SERVER_ERROR = 500
@@ -176,3 +177,33 @@ class GeminiEmbedder:
         except _HANDLED as exc:
             raise _to_provider_error(self.name, exc) from exc
         return [list(embedding.values or []) for embedding in response.embeddings or []]
+
+
+class GeminiVision:
+    """Reads a photographed letter verbatim with the ``read_document.v1`` prompt."""
+
+    name = "gemini"
+
+    def __init__(self, client: Any, model: str) -> None:
+        self._client = client
+        self.model = model
+
+    def read(self, image: bytes, mime_type: str) -> DocumentText:
+        """Send the image with the prompt and parse the JSON answer."""
+        from ai.llm import parse_json  # noqa: PLC0415 - avoid an import cycle
+        from ai.prompts import render_prompt  # noqa: PLC0415
+
+        prompt = render_prompt("read_document", {})
+        config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
+        try:
+            response = self._client.models.generate_content(
+                model=self.model,
+                contents=[types.Part.from_bytes(data=image, mime_type=mime_type), prompt],
+                config=config,
+            )
+        except _HANDLED as exc:
+            raise _to_provider_error(self.name, exc) from exc
+        try:
+            return parse_json(response.text or "", DocumentText)
+        except ValueError as exc:  # includes pydantic.ValidationError
+            raise ProviderError(self.name, "invalid document JSON", retryable=False) from exc

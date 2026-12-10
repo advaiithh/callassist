@@ -282,6 +282,58 @@
     "second_appeal_earliest_without_order": "Second appeal possible from",
     "second_appeal_last_day": "Last day for a second appeal"
   },
+  "reply": {
+    "checkClosure": "Check the reply you got",
+    "checkRti": "Check the PIO's reply",
+    "intro": "Paste the reply, or add a photo of it. We check whether it really answers your points.",
+    "text": "Text of the reply",
+    "photo": "Or add a photo of the reply",
+    "photoHint": "Before taking the photo, cover your name, address and phone number, or paste the text instead.",
+    "date": "Date on the reply",
+    "check": "Check the reply",
+    "checking": "Checking…",
+    "failed": "We could not check the reply. Please try again.",
+    "needsInput": "Paste the reply's text or add a photo of it.",
+    "verdictHeading": "What we found",
+    "answered": "answered",
+    "notAnswered": "not answered",
+    "reasons": "Why",
+    "aiNote": "Read by AI. The next step comes from the rules of the RTI Act and CPGRAMS, not from the AI.",
+    "problems": "Problems in the reply",
+    "noProblems": "We found no problems with this reply.",
+    "appealBy": "File a first appeal by {{date}}",
+    "read": "Text read from the photo"
+  },
+  "verdict": {
+    "resolved": "Solved",
+    "partially_resolved": "Partly solved",
+    "transferred": "Sent elsewhere",
+    "generic_reply": "Standard reply",
+    "rejected_with_reason": "Rejected",
+    "unclear": "Not clear"
+  },
+  "verdictHelp": {
+    "resolved": "The reply says the problem was fixed.",
+    "partially_resolved": "The reply deals with only some of your points.",
+    "transferred": "The grievance was forwarded elsewhere instead of being resolved.",
+    "generic_reply": "The reply is a standard message that does not deal with your problem.",
+    "rejected_with_reason": "The grievance was rejected with a reason. If you disagree, you can appeal.",
+    "unclear": "The reply could not be read clearly. Paste its text, or take a clearer photo."
+  },
+  "solved": {
+    "question": "Is your problem solved?",
+    "help": "The office should have resolved your grievance by now.",
+    "yes": "Yes, it is solved",
+    "no": "No, check the reply"
+  },
+  "draft": {
+    "write": "Write it for me",
+    "writing": "Writing…",
+    "failed": "We could not write the draft. Please try again.",
+    "save": "Keep as this case's letter",
+    "saved": "Kept with this case",
+    "close": "Close"
+  },
   "disclaimer": "A drafting aid, not legal advice. Check the authority and the dates before you file.",
   "footer": {
     "disclaimer": "CallAssist AI is a drafting aid, not legal advice. Always check the authority and the dates before you file."

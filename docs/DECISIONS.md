@@ -311,3 +311,38 @@ Lighthouse CI still gates accessibility (≥ 0.95) and performance (≥ 0.80, mo
 
 ### D-067 · The sample-case button is demo-only
 "Add a sample case" shows only with the offline demo sign-in (`AUTH_MODE=fake`). Real users start from "New problem".
+
+### D-068 · Photos of replies are read first, then masked like text
+A photo or screenshot goes to a vision model (Gemini, prompt `read_document.v1`) only to copy its text. That is the one step that sees the image, and the image is never stored. The text read from it is masked like any other before the verdict model sees it.
+- **What the screen says:** cover your name, address and phone number before taking the photo, or paste the text instead.
+- **Caveat:** this is the same free-tier caveat as for voice (PRIVACY principle 4).
+
+### D-069 · The citizen's own details are masked by value
+Government replies quote the citizen's name and address, which patterns can't find. Before a reply check, and before translating an escalation draft, `mask_known` hides these values from the saved personal record:
+- the full name and each name word of 4 or more letters;
+- the address and each part of it of 6 or more characters.
+
+**Trade-off:** over-masking (a surname matching an officer's) is accepted as the safe side. General name masking with IndicNER is Phase 9.
+
+### D-070 · The AI labels; the rules decide
+- **Closure replies:** the model returns a `ClosureVerdict`. Its `recommended_next_step` is shown only as `ai_suggestion`. The next step comes from `legal.closure`: verdict × stage × CPGRAMS appeal window (unknown, open or passed), and all 54 combinations are tested.
+- **PIO replies:**
+  - The model only reports whether the reply refuses, gives reasons, names the appellate authority, and which items it answers.
+  - `legal.rti_reply` adds checks on the reply's own words: Section 8 without an 8(1)(a)–(j) clause, and no appellate particulars.
+  - It adds the dates too: a late reply, or no reply by the due date.
+  - Each problem becomes a ground of appeal citing Sections 7(1), 7(2), 7(6), 7(8)(i), 7(8)(iii) or 8(1). **The owner should confirm these citations, as for D-033.**
+
+### D-071 · Endpoint shapes for replies and next drafts
+- **The checks:** `POST /api/check-closure/` and `POST /api/check-rti-reply/` take `case_id`, `text` or an `image` (multipart, at most 2 MB, type sniffed from the bytes), and an optional `on` date. They append a `closure_checked` or `reply_checked` event but never move the stage: filings and replies are recorded by the citizen.
+- **Next drafts:** `POST /api/cases/{id}/next-draft/` writes one of `cpgrams_appeal`, `rti_on_grievance`, `first_appeal` or `second_appeal`, each allowed only at the stages where it fits.
+
+### D-072 · Cases keep their points
+A saved case stores the numbered points of its document (`points`), so a reply can be checked against what was actually asked. Old cases without points are checked against the reply alone.
+
+### D-073 · Escalation drafts are templates plus fixed grounds
+- **Dates and numbers:** the next-rung letters are filled from the case's own dates and registration numbers.
+- **The RTI on a grievance:** it asks for the certified copies of the file notings, correspondence and action taken report the specification names. It also asks for the dates the grievance moved and the designations of the officers who dealt with it: records, not opinions.
+- **Grounds and relief:** these are fixed sentences (from the reply check, or a deemed refusal / no FAA order by default), with a standard relief. The second appeal goes to the CIC or the State Information Commission according to the government level.
+
+### D-074 · The demo GIF comes from the end-to-end test
+`make demo-gif` runs the escalation Playwright test with `CAPTURE_GIF=1` and stitches its frames with `gifenc` (pure JavaScript, no ffmpeg). The demo therefore always shows the real, tested flow.

@@ -264,3 +264,43 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 1. Install the app on an Android phone (Chrome → Add to Home screen) and complete one journey with **TalkBack** on.
 2. Print a Hindi and a Tamil letter to PDF and check that conjuncts render correctly (for example क्ष, त्र, ஸ்ரீ).
 3. Ask native speakers to review `frontend/src/i18n/locales/*.json`, then set `needs_review` to `false` in each file they approve.
+
+## Phase 7: closure checker, reply checker and escalation · 2026-12-10
+
+### Built
+- **`POST /api/check-closure/`:** pasted text or a photo of a closure reply → the AI labels it (`closure_check.v1`, a `ClosureVerdict` with a point-by-point check) → `legal.closure` decides the next step from the verdict, the stage and the appeal window. The response carries the verdict, the points answered or not, the reasons, and the next step with its last day.
+- **`POST /api/check-rti-reply/`:** the AI reports what a PIO's reply says (`rti_reply_check.v1`); `legal.rti_reply` flags:
+  - Section 8 cited without a clause;
+  - a refusal without reasons;
+  - missing appellate details;
+  - unanswered items;
+  - a late reply, or no reply.
+
+  When there are grounds, a Section 19(1) first appeal is drafted at once.
+- **`POST /api/cases/{id}/next-draft/`:** the CPGRAMS appeal, the RTI for the file notings and action taken on grievance no. X, and the first and second appeals, all filled from the case's timeline. They are translated with the citizen's details masked.
+- **Privacy:** photos are read by a vision model, then masked; the citizen's own typed name and address are masked by value before every AI call (D-068, D-069).
+- **Dashboard:**
+  - "Check the reply you got" (paste or photo) on filed grievances and appeals, and "Check the PIO's reply" on RTIs;
+  - "Is your problem solved?" once the grievance's 21 days have passed;
+  - "Write it for me" on every next step that needs a letter;
+  - drafts can be printed alone or kept as the case's letter.
+- **Demo:** [docs/escalation-demo.gif](escalation-demo.gif), recorded from the Playwright escalation test (`make demo-gif`).
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, mypy strict (122 files), ESLint, Prettier, tsc |
+| Backend tests | ✅ 821 passed (plus the emulator tests) · coverage 97% without the emulator |
+| **15 closure fixtures** | ✅ genuine fixes, "forwarded to the State", "under examination", "not pertaining to this department", rejections with reasons, partial, blank and unreadable → the expected verdicts with the fake |
+| **Next-step rules** | ✅ every verdict × stage × appeal window (54 cases) |
+| **8 RTI reply fixtures** | ✅ complete, bare Section 8, 8(1)(j) with reasons, partial, no FAA details, late, vague refusal, no reply |
+| Privacy spies | ✅ no name, address, phone or PIN in any prompt for reply checks or translated escalation drafts |
+| Frontend unit tests | ✅ 177 passed · coverage 96% |
+| Playwright e2e | ✅ 18 passed, adding **the escalation ladder** on desktop and Pixel 7: file → "forwarded" reply → appeal written from the timeline → closure → RTI on the grievance, axe clean |
+
+### Known issues
+- **Photos need Gemini:** in live mode, reading a photo needs `GEMINI_API_KEY` and `GEMINI_MODEL`; Groq has no vision fallback, so pasted text is the fallback.
+- **Confirm the citations:** the reply flags cite Sections 7(1), 7(2), 7(6), 7(8)(i), 7(8)(iii) and 8(1) (D-070).
+
+### Manual checks for the owner (Phase 7)
+1. With keys set, photograph 3 printed sample replies on a phone (one fixed, one "forwarded", one "under examination") and check the verdicts on the dashboard.

@@ -15,8 +15,10 @@ import {
   type NextStep,
   type Stage,
 } from '../lib/cases';
+import { ReplyCheckPanel, SolvedPrompt, WriteDraftButton } from '../components/ReplyPanels';
 import { useFlow } from '../lib/flow';
 import { formatIsoDate, todayInIndia } from '../lib/languages';
+import { documentFor } from '../lib/replies';
 
 const GRIEVANCE_LADDER: readonly Stage[] = [
   'DRAFT',
@@ -139,10 +141,26 @@ function CaseList({ query }: { query: ReturnType<typeof useCases> }): JSX.Elemen
   );
 }
 
+const CLOSURE_STAGES: readonly Stage[] = [
+  'GRIEVANCE_FILED',
+  'CLOSURE_CHECKED',
+  'CPGRAMS_APPEAL_FILED',
+];
+
 function CaseCard({ item }: { item: Case }): JSX.Element {
   const { t, i18n } = useTranslation();
   const deleteCase = useDeleteCase();
   const [confirming, setConfirming] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const ladder = ladderFor(item) === GRIEVANCE_LADDER ? 'grievance' : 'rti';
+  const resolution = item.deadline_details.find((deadline) => deadline.key === 'resolution_due');
+  const timeUp =
+    item.status === 'GRIEVANCE_FILED' && resolution?.days_left != null && resolution.days_left < 0;
+  const checkKind = CLOSURE_STAGES.includes(item.status)
+    ? 'closure'
+    : item.status === 'RTI_FILED'
+      ? 'rti'
+      : null;
   const created = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(
     new Date(item.created_at),
   );
@@ -169,10 +187,29 @@ function CaseCard({ item }: { item: Case }): JSX.Element {
       </div>
 
       <Ladder item={item} />
+      {timeUp && !checking && (
+        <SolvedPrompt
+          item={item}
+          onNo={() => {
+            setChecking(true);
+          }}
+        />
+      )}
       {item.next_steps.length > 0 ? (
-        item.next_steps.map((step) => <NextStepCard key={step.action} step={step} />)
+        item.next_steps.map((step) => (
+          <NextStepCard key={step.action} step={step} caseId={item.id} ladder={ladder} />
+        ))
       ) : (
         <p className="text-slate-700">{t('cases.noSteps')}</p>
+      )}
+      {checkKind && (
+        <ReplyCheckPanel
+          key={checking ? 'open' : 'closed'}
+          item={item}
+          kind={checkKind}
+          ladder={ladder}
+          startOpen={checking}
+        />
       )}
       {item.deadline_details.length > 0 && <Deadlines deadlines={item.deadline_details} />}
       {item.allowed_actions.length > 0 && <RecordEvent item={item} />}
@@ -286,8 +323,17 @@ function Countdown({
   return <p className="font-bold">{t('cases.daysLeft', { count: daysLeft })}</p>;
 }
 
-function NextStepCard({ step }: { step: NextStep }): JSX.Element {
+function NextStepCard({
+  step,
+  caseId,
+  ladder,
+}: {
+  step: NextStep;
+  caseId: string;
+  ladder: 'grievance' | 'rti';
+}): JSX.Element {
   const { t, i18n } = useTranslation();
+  const document = documentFor(step.action, ladder);
   return (
     <div className="rounded-xl border-2 border-slate-900 bg-slate-50 p-3">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
@@ -309,6 +355,11 @@ function NextStepCard({ step }: { step: NextStep }): JSX.Element {
           <span aria-hidden="true">⚠ </span>
           {t('cases.unverified')}
         </p>
+      )}
+      {document && (
+        <div className="mt-2">
+          <WriteDraftButton caseId={caseId} document={document} />
+        </div>
       )}
     </div>
   );

@@ -22,7 +22,7 @@ from ai.errors import AIError
 from ai.speech import transcribe
 from ai.tts import MAX_SPEAK_CHARACTERS, speak
 from cases.repository import get_repository
-from conversation.engine import ConversationError, DraftEdit, analyze, draft
+from conversation.engine import ConversationError, Draft, DraftEdit, analyze, draft
 from core.api import ai_error_to_api, current_uid, parse_body
 from legal.data import find_language, load_languages
 from legal.router import Route
@@ -138,6 +138,23 @@ class LanguagesView(APIView):
             for language in load_languages()
         ]
         return Response({"languages": languages})
+
+
+def draft_json(item: Draft) -> dict[str, object]:
+    """One finished document, as every drafting endpoint returns it."""
+    return {
+        "title": item.title,
+        "kind": item.kind,
+        "english_portal": item.english_portal,
+        "english_full": item.english_full,
+        "native_full": item.native_full,
+        "portal_length": item.portal_length,
+        "needs_pdf_attachment": item.needs_pdf_attachment,
+        "items": item.items,
+        "subject": item.subject,
+        "relief": item.relief,
+        "warnings": item.warnings,
+    }
 
 
 def _route_json(chosen: Route) -> dict[str, object]:
@@ -256,22 +273,7 @@ class DraftView(APIView):
             raise ai_error_to_api(exc) from exc
         return Response(
             {
-                "drafts": [
-                    {
-                        "title": item.title,
-                        "kind": item.kind,
-                        "english_portal": item.english_portal,
-                        "english_full": item.english_full,
-                        "native_full": item.native_full,
-                        "portal_length": item.portal_length,
-                        "needs_pdf_attachment": item.needs_pdf_attachment,
-                        "items": item.items,
-                        "subject": item.subject,
-                        "relief": item.relief,
-                        "warnings": item.warnings,
-                    }
-                    for item in result.drafts
-                ],
+                "drafts": [draft_json(item) for item in result.drafts],
                 "channel": _route_json(result.route),
                 "deep_link": result.route.portal_url,
                 "authority": result.authority,

@@ -147,6 +147,24 @@ class ClosureVerdict(_Strict):
     confidence: float = Field(ge=0, le=1)
 
 
+class RtiReplyAssessment(_Strict):
+    """The model's reading of a PIO's reply. ``legal.rti_reply`` turns it into flags."""
+
+    refusal: bool
+    gives_reasons: bool
+    faa_details_present: bool
+    sections_cited: list[str] = Field(default_factory=list, max_length=10)
+    addresses_items: list[PointCheck] = Field(default_factory=list, max_length=20)
+    summary: str = Field(default="", max_length=600)
+
+
+class DocumentText(_Strict):
+    """The text read from a photo or screenshot of a letter."""
+
+    text: str = Field(max_length=20_000)
+    readable: bool = True
+
+
 class Transcription(_Strict):
     """Speech-to-text result: verbatim transcript plus a faithful English translation."""
 

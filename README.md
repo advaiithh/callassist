@@ -4,9 +4,9 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 6 of 12 done.** The phone-first app covers the whole journey in 11 languages. It goes from the language picker, consent read aloud, and talking or typing with spoken follow-ups, through details kept away from the AI and an editable review, to copy, portal, print-to-PDF and save. A dashboard shows each case's escalation ladder, next step and countdown. It installs as a PWA, opens offline, and queues recordings made offline. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 7 of 12 done.** The phone-first app covers the whole journey in 11 languages, from talking or typing a problem to a letter ready to file. After filing, it checks the government's reply (pasted or photographed) and says plainly whether it is a real fix, a transfer or a standard brush-off. The next step comes from the rules, not the AI. It then writes the next letter from the case's own dates: the CPGRAMS appeal, the RTI for the file notings, or the first and second appeals. See [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 >
-> ![The journey on a phone](docs/screens/hi-3-talk-follow-up.png)
+> ![A forwarded grievance becomes an appeal, then an RTI](docs/escalation-demo.gif)
 
 ## Why
 

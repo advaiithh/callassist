@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -102,6 +102,9 @@ class Case(BaseModel):
     deadlines: dict[str, date] = Field(default_factory=dict)
     events: list[CaseEvent] = Field(default_factory=list)
     facts: CaseFacts = Field(default_factory=CaseFacts)
+    #: The numbered points (grievance facts or RTI items) of the filed document, used to
+    #: check a reply against what was actually asked.
+    points: list[str] = Field(default_factory=list)
     #: Id of the ``users/{uid}/personal`` document merged into drafts, if any.
     personal_ref: str | None = None
 
@@ -129,6 +132,7 @@ class CaseCreate(BaseModel):
     registration_no: str | None = Field(default=None, max_length=60)
     drafts: Drafts = Field(default_factory=Drafts)
     personal_ref: str | None = Field(default=None, max_length=64)
+    points: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=20)
 
 
 class CaseUpdate(BaseModel):
@@ -148,6 +152,7 @@ class CaseUpdate(BaseModel):
     registration_no: str | None = Field(default=None, max_length=60)
     drafts: Drafts | None = None
     personal_ref: str | None = Field(default=None, max_length=64)
+    points: list[Annotated[str, Field(max_length=500)]] | None = Field(default=None, max_length=20)
 
 
 def build_case(uid: str, data: CaseCreate, now: datetime) -> Case:

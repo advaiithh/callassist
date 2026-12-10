@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import functools
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from django.conf import settings
 
 from ai.errors import AIConfigurationError
+
+if TYPE_CHECKING:
+    from ai.schemas import DocumentText
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,16 @@ class SpeechProvider(Protocol):
         ...
 
 
+class VisionProvider(Protocol):
+    """Reads the text of a photographed letter. Raises ``ProviderError`` on failure."""
+
+    name: str
+
+    def read(self, image: bytes, mime_type: str) -> DocumentText:
+        """Return the letter's text, verbatim."""
+        ...
+
+
 class TTSProvider(Protocol):
     """Text to speech. Raises ``ProviderError`` on failure."""
 
@@ -99,6 +112,7 @@ class Providers:
     live: bool
     speech: tuple[SpeechProvider, ...] = ()
     tts: TTSProvider | None = None
+    vision: tuple[VisionProvider, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -135,7 +149,13 @@ def get_providers() -> Providers:
 @functools.cache
 def _build(mode: str, config: LiveConfig) -> Providers:
     if mode == "fake":
-        from ai.fakes import FakeEmbedder, FakeLLM, FakeSpeech, FakeTTS  # noqa: PLC0415
+        from ai.fakes import (  # noqa: PLC0415
+            FakeEmbedder,
+            FakeLLM,
+            FakeSpeech,
+            FakeTTS,
+            FakeVision,
+        )
 
         return Providers(
             llm=(FakeLLM(),),
@@ -143,6 +163,7 @@ def _build(mode: str, config: LiveConfig) -> Providers:
             live=False,
             speech=(FakeSpeech(),),
             tts=FakeTTS(),
+            vision=(FakeVision(),),
         )
     return build_live_providers(config)
 
@@ -151,6 +172,7 @@ def build_live_providers(config: LiveConfig) -> Providers:
     """Gemini first, then Groq, for each provider that has both a key and a model."""
     chain: list[LLMProvider] = []
     speech: list[SpeechProvider] = []
+    vision: list[VisionProvider] = []
     embedder: Embedder | None = None
     tts: TTSProvider | None = None
     if config.gemini_key:
@@ -159,6 +181,7 @@ def build_live_providers(config: LiveConfig) -> Providers:
             GeminiLLM,
             GeminiSpeech,
             GeminiTTS,
+            GeminiVision,
             make_client,
         )
 
@@ -166,6 +189,7 @@ def build_live_providers(config: LiveConfig) -> Providers:
         if config.gemini_model:
             chain.append(GeminiLLM(client, config.gemini_model))
             speech.append(GeminiSpeech(client, config.gemini_model))
+            vision.append(GeminiVision(client, config.gemini_model))
         if config.gemini_tts_model:
             tts = GeminiTTS(client, config.gemini_tts_model)
         if config.gemini_embed_model:
@@ -183,7 +207,14 @@ def build_live_providers(config: LiveConfig) -> Providers:
             "Copy the model IDs from Google AI Studio / the Groq console."
         )
         raise AIConfigurationError(msg)
-    return Providers(llm=tuple(chain), embedder=embedder, live=True, speech=tuple(speech), tts=tts)
+    return Providers(
+        llm=tuple(chain),
+        embedder=embedder,
+        live=True,
+        speech=tuple(speech),
+        tts=tts,
+        vision=tuple(vision),
+    )
 
 
 def reset_providers() -> None:

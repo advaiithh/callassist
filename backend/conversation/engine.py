@@ -124,7 +124,7 @@ class DraftResult:
     language: str
 
 
-def _language_name(code: str) -> str:
+def language_name(code: str) -> str:
     language = find_language(code)
     return language.name if language else code
 
@@ -190,7 +190,7 @@ def analyze(  # noqa: PLR0913 - inputs of one turn, plus injected services
     session.turns.append(masked)
     transcript = "\n".join(f"Turn {index}: {turn}" for index, turn in enumerate(session.turns, 1))
 
-    extraction = extract(transcript, _language_name(language), uid=uid, providers=chosen)
+    extraction = extract(transcript, language_name(language), uid=uid, providers=chosen)
     chosen_route = _route_for(extraction)
     excluded = extraction.request_type == "excluded"
 
@@ -201,7 +201,7 @@ def analyze(  # noqa: PLR0913 - inputs of one turn, plus injected services
         native = (
             asked.question_en
             if language == "en"
-            else translate(asked.question_en, _language_name(language), uid=uid, providers=chosen)
+            else translate(asked.question_en, language_name(language), uid=uid, providers=chosen)
         )
         question = NextQuestion(field=pending[0], text_en=asked.question_en, text=native)
         session.asked_fields.append(pending[0])
@@ -318,7 +318,7 @@ def _portal_body(kind: str, written: DraftItems) -> str:
     return f"{written.subject}\n{items}{relief}"
 
 
-def _fill_applicant(text: str, personal: PersonalRecord | None) -> str:
+def fill_applicant(text: str, personal: PersonalRecord | None) -> str:
     values = {
         "[APPLICANT_NAME]": personal.full_name if personal else BLANK,
         "[APPLICANT_ADDRESS]": (
@@ -416,7 +416,7 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
     chosen_route = _route_for(extraction)
     chosen_authority = _choose_authority(extraction, authority, chosen_route)
     kind = extraction.request_type
-    language_name = _language_name(session.language)
+    target_language = language_name(session.language)
 
     if kind == "rti_application" and len(extraction.subjects) > 1:
         parts = [(subject.title, subject.information_sought) for subject in extraction.subjects]
@@ -446,7 +446,7 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
         native_masked = (
             english_masked
             if session.language == "en"
-            else translate(english_masked, language_name, uid=uid, providers=chosen)
+            else translate(english_masked, target_language, uid=uid, providers=chosen)
         )
         body = restore(_portal_body(kind, written), vault)
         # RTI Online's 3,000-character, restricted-character box (BUILD_PROMPT section 6).
@@ -457,8 +457,8 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
                 title=restore(title, vault),
                 kind=kind,
                 english_portal=english_portal,
-                english_full=_fill_applicant(restore(english_masked, vault), personal),
-                native_full=_fill_applicant(restore(native_masked, vault), personal),
+                english_full=fill_applicant(restore(english_masked, vault), personal),
+                native_full=fill_applicant(restore(native_masked, vault), personal),
                 portal_length=len(english_portal),
                 needs_pdf_attachment=bool(portal and portal.needs_pdf_attachment),
                 items=[restore(item, vault) for item in written.items],

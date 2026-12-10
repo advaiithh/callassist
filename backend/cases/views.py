@@ -25,7 +25,7 @@ class ActionNotAllowed(APIException):
     default_code = "action_not_allowed"
 
 
-def _get_owned_case(uid: str, case_id: str) -> Case:
+def get_owned_case(uid: str, case_id: str) -> Case:
     """Load a case owned by ``uid``. Another user's case is a plain 404, never a 403."""
     case = get_repository().get_case(uid, case_id)
     if case is None:
@@ -57,13 +57,13 @@ class CaseDetailView(APIView):
 
     def get(self, request: Request, case_id: str) -> Response:
         """Return one case."""
-        return Response(_json(_get_owned_case(current_uid(request), case_id)))
+        return Response(_json(get_owned_case(current_uid(request), case_id)))
 
     def patch(self, request: Request, case_id: str) -> Response:
         """Change the editable fields of a case."""
         uid = current_uid(request)
         changes = parse_body(CaseUpdate, request.data)
-        case = _get_owned_case(uid, case_id)
+        case = get_owned_case(uid, case_id)
         updated = apply_update(case, changes, utc_now())
         get_repository().save_case(updated)
         return Response(_json(updated))
@@ -82,7 +82,7 @@ class CaseEventsView(APIView):
         """Move the case up the ladder or record a date, then recompute its deadlines."""
         uid = current_uid(request)
         event = parse_body(CaseEventCreate, request.data)
-        case = _get_owned_case(uid, case_id)
+        case = get_owned_case(uid, case_id)
         try:
             updated = record_event(case, event, now=utc_now(), today=timezone.localdate())
         except InvalidTransitionError as exc:

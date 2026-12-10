@@ -118,6 +118,8 @@ export interface NewCase {
   state?: string | null;
   drafts?: CaseDrafts;
   personal_ref?: string;
+  /** The numbered points of the document, used later to check replies against. */
+  points?: string[];
 }
 
 export interface CaseEventInput {
@@ -157,6 +159,16 @@ export function useDeleteCase(): UseMutationResult<undefined, Error, string> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiRequest(`/api/cases/${id}/`, null, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: casesQueryKey }),
+  });
+}
+
+/** Replace the case's letter with a newly written draft (for example, the appeal). */
+export function useSaveCaseDrafts(caseId: string): UseMutationResult<Case, Error, CaseDrafts> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (drafts: CaseDrafts) =>
+      apiRequest(`/api/cases/${caseId}/`, caseSchema, { method: 'PATCH', body: { drafts } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: casesQueryKey }),
   });
 }

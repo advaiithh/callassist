@@ -43,6 +43,7 @@ help:
 	$(info $(empty)  test-rules         Firestore security-rules tests on the emulator)
 	$(info $(empty)  lighthouse         build, then Lighthouse CI: accessibility >= 0.95, performance >= 0.80)
 	$(info $(empty)  screens            refresh docs/screens/ from the Playwright journeys)
+	$(info $(empty)  demo-gif           record the escalation demo as docs/escalation-demo.gif)
 	$(info $(empty)  lint               ruff, ruff format, mypy, ESLint, Prettier, tsc)
 	$(info $(empty)  format             auto-fix formatting everywhere)
 	$(info $(empty)  check              lint, then test)
@@ -111,6 +112,11 @@ lighthouse:
 screens: export CAPTURE_SCREENS := 1
 screens:
 	cd frontend && npx playwright test journey --project=mobile-chromium
+
+demo-gif: export CAPTURE_GIF := 1
+demo-gif:
+	cd frontend && npx playwright test escalation --project=desktop-chromium
+	cd frontend && node scripts/make_gif.mjs test-results/gif-frames ../docs/escalation-demo.gif
 
 # --------------------------------------------------------------------- lint
 lint: lint-backend lint-frontend lint-firebase
