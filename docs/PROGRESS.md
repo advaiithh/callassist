@@ -403,3 +403,34 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 ### Manual checks for the owner (Phase 10)
 1. Fill in the **Owner** items in `docs/PRIVACY.md`: the grievance contact, the age or guardian decision, the breach process, and the email provider.
 2. After deployment (Phase 12), check the live headers, for example with securityheaders.com, and that Google sign-in works under the CSP.
+
+## Phase 11: evaluation harness · 2026-12-10
+
+### Built
+- **Datasets** (`eval/datasets/`, D-093):
+  - **Scenarios:** 60, with expected extractions, covering every request type: 34 grievances, 14 RTI applications (one life-or-liberty), 3 first appeals, 2 second appeals, 2 CPGRAMS appeals and 5 excluded matters. 5 are state matters, and 30 different authorities appear;
+  - **Translations:** into Hindi, Bengali, Marathi and Tamil, giving 300 text items, all marked unreviewed;
+  - **Closure replies:** 25, the 15 scripted fixtures plus 10 new ones;
+  - **Audio:** a manifest of 100 planned clips and `eval/RECORDING_CHECKLIST.md`, with the recordings kept out of git (D-097).
+- **Metric modules** in `backend/evaluation/` (D-094): `wer.py` (`jiwer` 4.0.0), `chrf.py` (`sacrebleu` 2.6.0), `extraction_f1.py`, `routing.py` and `latency.py`.
+- **The harness** (D-095):
+  - `runner.py` calls the app's own AI code;
+  - `report.py` writes tables, headline numbers and short data-driven commentary;
+  - `cli.py` and `make eval` run it, with `EVAL_MODE` and `EVAL_ARGS`.
+- **The first report:** `eval/reports/2026-12-10-fake.md`, labelled as a plumbing check (D-096). The README quotes its numbers under the same label.
+- **A bug found on the way:** a malformed WAV upload now gets a 400, not a 500 (D-098).
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ |
+| Backend tests | ✅ 992 passed (plus the emulator tests), coverage 97.7%. **91 new evaluation tests:**<br>• **Metrics on hand-worked examples:** WER/CER (including Hindi and the normalisation), chrF++, slot-filling F1, top-k and percentiles;<br>• **Datasets:** validation and consistency, with the checklist kept in step with the manifest;<br>• **The runner, with fake providers:** failures, pauses, speech per provider, and typed and spoken journeys;<br>• **The report and the command-line exits.**<br>Plus one new audio test (D-098) |
+| `make eval` | ✅ 300 text items, 25 closure replies and 10 typed journeys measured; the report is written |
+
+### Manual checks for the owner (Phase 11)
+1. **Review the datasets:** read `eval/datasets/text/*.jsonl` (ideally with a native speaker for each language) and `eval/datasets/closure/closure.jsonl`. Fix what is unnatural or wrong, and set `"reviewed": true` on each line you check.
+2. **Record the 100 clips** as `eval/RECORDING_CHECKLIST.md` describes.
+3. **Run it live:**
+   - put the `GEMINI_*` keys (and optionally `GROQ_*`) in `.env`, then run `make eval EVAL_MODE=live`;
+   - on a free tier, sample first with `EVAL_ARGS="--limit 10 --pause 4"`;
+   - commit the dated report, and copy its headline table into the README.

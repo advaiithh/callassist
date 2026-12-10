@@ -21,3 +21,10 @@ pip-audit==2.10.1
 mypy>=1.18,<1.19
 django-stubs[compatible-mypy]>=5.2,<6
 djangorestframework-stubs[compatible-mypy]>=3.16,<3.17
+# Evaluation metrics (Phase 11): WER/CER and chrF++.
+jiwer==4.0.0
+sacrebleu==2.6.0
+# Their dependencies, held at releases at least two weeks old (DECISIONS.md, D-099).
+lxml==6.1.3
+rapidfuzz==3.14.6
+regex==2026.11.24

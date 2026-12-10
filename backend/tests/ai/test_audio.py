@@ -36,6 +36,7 @@ def test_accepts_16k_mono_16bit() -> None:
     [
         (b"not audio at all", "not a WAV"),
         (b"RIFF\x00\x00\x00\x00WAVEjunk", "could not be read"),
+        (b"RIFF....WAVEnot really", "could not be read"),  # a bogus chunk size
         (wav(1, rate=44_100), "unexpected format"),
         (wav(1, channels=2), "unexpected format"),
         (pcm_to_wav(b"", sample_rate=16_000), "empty"),

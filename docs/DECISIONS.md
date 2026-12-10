@@ -459,3 +459,53 @@ The daily job (`/api/cron/reminders/`) now also deletes every conversation, and 
 
 ### D-092 · A log filter as the safety net
 `core.logfilter.RedactPersonalData` runs on the console handler, so it covers every logger, including third-party ones. It rewrites any line containing a phone number, email, Aadhaar, PAN, account number or PIN code with placeholders. It never drops a line. The code itself already logs metadata only.
+
+### D-093 · Evaluation datasets: five languages, one source of truth
+- **Languages:** English plus Hindi, Bengali, Marathi (Indo-Aryan) and Tamil (Dravidian): 60 scenarios × 5 = 300 text items. Another app language is one more `text/<code>.jsonl`.
+- **One source of truth:** each expected extraction is written once, in `text/scenarios.jsonl`; the language files hold only transcripts. The loader joins them into the documented record shape (`id, language, audio_path?, reference_transcript, reference_english, expected_extraction`).
+- **Only defensible answers:**
+  - every central scenario is something the Union government really handles (a Kendriya Vidyalaya, not a village school; CGHS, not a state hospital) and names one of the 69 listed authorities;
+  - state matters name a state by its canonical name and no central authority;
+  - excluded matters (court, religious, service) are not scored on level or authority.
+- **Reviewed flags:** the scenarios and translations were generated for this build, so none is marked `reviewed` until the owner checks it. Every report says how much is reviewed.
+
+### D-094 · How the metrics are defined
+- **Extraction:** field-level precision, recall and F1, scored like slot filling.
+  - A wrong value is both a false positive and a false negative.
+  - A field left out of an item's expectation is not scored.
+  - `government_level: "unknown"` counts as empty.
+- **Failures count as misses:** a failed call scores as an empty prediction, a missed authority and a missed verdict, and is listed under "Errors". Provider trouble lowers the numbers instead of hiding.
+- **Routing:**
+  - **Top-1/top-3:** the ranked authorities, over items that expect a central authority.
+  - **Route accuracy:** whether the deterministic router picks the same channel and portal for the predicted facts as for the expected ones.
+  - **Unverified states:** states without a verified portal all fall back to CPGRAMS, so naming the wrong one of them shows in the `state` field score, not in route accuracy.
+- **WER/CER:** `jiwer`, corpus-level, after normalising by Unicode category: NFC, case-folded, punctuation and symbols removed, native digits as ASCII, joiners dropped. It is never a `\w` regex, because Indic vowel signs are combining marks that `\w` does not match.
+- **chrF++:** `sacrebleu` `CHRF(word_order=2)`, corpus-level, in both directions: into English (the speech fallback's `to_english`) and from English (the `translate` prompt that words follow-up questions and letters).
+- **Latency:** percentiles interpolate linearly (NumPy's default). "First draft" times `analyze` plus `draft`:
+  - typed for text items;
+  - from the clip for audio, transcription included. This is the quality bar's end-of-speech-to-first-draft target (p95 under 10 s).
+
+### D-095 · The harness runs the app's own code, in its own settings
+- **Same code as the app:** `backend/evaluation/` calls what the views call (`redact`, `mask_people`, `extract`, `check_closure`, `transcribe`, `analyze`, `draft`), so the numbers describe the app, not a copy of it. Text items take the typed path: the citizen's own words go to `extract`.
+- **`core.settings_eval`:** in-memory data (a run can never write to Firestore), no per-citizen daily quota, and `AI_MODE` from `--mode`. Keys and model IDs still come from `.env`.
+- **Free tiers:** a full live run is about 800 model calls; `--languages`, `--limit` and `--pause` sample it.
+- **Report files:** `eval/reports/<date>.md` for live runs and `<date>-fake.md` for fake ones, each with a JSON file of every prediction.
+
+### D-096 · The first committed report is a labelled plumbing check
+No API keys are available in this build, so the first report (`eval/reports/2026-12-10-fake.md`) is a fake-mode run.
+- **The label:** its banner, its headline title and the README section all say it measures the harness, not Gemini or Groq.
+- **Why the numbers mean nothing:** the scripted fake picks canned answers by English keywords, so most non-English items get the default answer.
+- **Real numbers:** they replace these after the owner's first `make eval EVAL_MODE=live`.
+
+### D-097 · Evaluation recordings never enter git
+Voices are personal data.
+- **In git:** `eval/datasets/audio/manifest.jsonl` (ids, scenarios, file names, conditions).
+- **Ignored:** `eval/datasets/audio/clips/`.
+- **Checklist:** `eval/RECORDING_CHECKLIST.md` asks for consent from anyone else recorded, and for the sentence only, with no names or numbers.
+- **The set:** 100 clips, 20 scenarios × 5 languages, recorded in a quiet room, with a fan or TV on, and outdoors.
+
+### D-098 · A malformed WAV now gets a 400, not a 500
+The speech tests showed a gap: Python's `wave` module raises a bare `RuntimeError` on a WAV whose chunk size points past the end of the file. `validate_wav` caught only `wave.Error` and `EOFError`, so a crafted upload to `/api/transcribe/` returned a 500 instead of the friendly 400. It now catches `RuntimeError` too, and `tests/ai/test_audio.py` covers the case.
+
+### D-099 · Evaluation dependencies follow the two-week rule
+`sacrebleu` and `jiwer` pull in `regex`, `lxml` and `rapidfuzz`, and the newest release of each was only 2 to 11 days old. `requirements-dev.in` pins each to its newest release that is at least two weeks old: `regex` 2026.11.24, `lxml` 6.1.3 and `rapidfuzz` 3.14.6. pip-audit finds no known vulnerabilities in them. They are only needed by the evaluation harness, so they stay out of the production requirements.

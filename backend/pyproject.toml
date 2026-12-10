@@ -44,6 +44,7 @@ ignore = [
 "tests/**" = ["S101", "S105", "S106", "PLR2004", "ARG001", "ARG002"]
 "scripts/**" = ["T201"]
 "core/settings_test.py" = ["F401", "F403"]
+"core/settings_eval.py" = ["E402", "F401", "F403"]
 # The transliteration table maps look-alike characters to ASCII on purpose.
 "legal/portal.py" = ["RUF001"]
 # One golden scenario per line reads best as a table.
@@ -51,8 +52,8 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = [
-    "accounts", "ai", "cases", "conversation", "core", "legal", "notifications", "scripts",
-    "tests",
+    "accounts", "ai", "cases", "conversation", "core", "evaluation", "legal", "notifications",
+    "scripts", "tests",
 ]
 
 # ---------------------------------------------------------------------------- mypy
@@ -94,7 +95,10 @@ filterwarnings = [
 [tool.coverage.run]
 branch = true
 # Add each package here once it contains code.
-source = ["accounts", "ai", "cases", "conversation", "core", "legal", "notifications", "scripts"]
+source = [
+    "accounts", "ai", "cases", "conversation", "core", "evaluation", "legal", "notifications",
+    "scripts",
+]
 
 [tool.coverage.report]
 fail_under = 85

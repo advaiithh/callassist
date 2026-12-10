@@ -52,7 +52,8 @@ def validate_wav(data: bytes, *, max_seconds: int, max_bytes: int) -> WavInfo:
                 sample_width=reader.getsampwidth(),
                 frames=reader.getnframes(),
             )
-    except (wave.Error, EOFError) as exc:
+    # A corrupt chunk size makes the standard library raise a bare RuntimeError.
+    except (wave.Error, EOFError, RuntimeError) as exc:
         msg = "The recording could not be read. Please record again."
         raise InvalidAudioError(msg) from exc
     expected = (EXPECTED_SAMPLE_RATE, EXPECTED_CHANNELS, EXPECTED_SAMPLE_WIDTH)

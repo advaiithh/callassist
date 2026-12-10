@@ -54,7 +54,8 @@ help:
 	$(info $(empty)  lock               re-pin backend dependencies with pip-tools)
 	$(info $(empty)  samples            render every legal template to docs/samples/ for review)
 	$(info $(empty)  conversation-samples  run 5 sample conversations end to end (live mode: docs/samples/live/))
-	$(info $(empty)  eval               evaluation harness (Phase 11))
+	$(info $(empty)  eval               evaluation report in eval/reports/; EVAL_MODE=live for real models,)
+	$(info $(empty)                     EVAL_ARGS="--languages hi,ta --limit 10 --pause 4" to sample)
 	$(info $(empty)  deploy             deployment (Phase 12))
 	@exit 0
 
@@ -183,9 +184,12 @@ samples:
 conversation-samples:
 	cd backend && $(VENV_PY) -m scripts.conversation_samples
 
+# The evaluation harness (Phase 11). Fake mode is a plumbing check; live mode needs keys.
+EVAL_MODE ?= fake
+EVAL_ARGS ?=
+
 eval:
-	@echo make eval: the evaluation harness arrives in Phase 11.
-	@exit 1
+	cd backend && $(VENV_PY) -m evaluation --mode $(EVAL_MODE) $(EVAL_ARGS)
 
 deploy:
 	@echo make deploy: deployment arrives in Phase 12.

@@ -45,3 +45,6 @@ desktop.ini
 # Privacy-mode recordings and weights stay off git
 localmodels/recordings/
 localmodels/models/
+
+# Evaluation recordings are voices (personal data): never committed
+eval/datasets/audio/clips/

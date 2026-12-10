@@ -129,4 +129,4 @@ The docstring in each package's `__init__.py` names its phase; [PROGRESS.md](PRO
 | `frontend/src` (full flow, dashboard, PWA) | 6–7 |
 | `backend/notifications` | 8 |
 | `localmodels/` | 9 |
-| `eval/` | 11 |
+| `backend/evaluation`, `eval/` | 11 |
