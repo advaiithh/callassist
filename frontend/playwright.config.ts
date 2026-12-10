@@ -3,8 +3,9 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end smoke tests against the real stack: Django (AI_MODE=fake) on :8000
- * and the Vite dev server on :5173, which proxies /api to Django.
+ * End-to-end tests against the real stack: Django (AI_MODE=fake) on :8000 and
+ * the Vite dev server on :5173, which proxies /api to Django. The PWA checks
+ * run against the production build served by `vite preview` on :4173.
  */
 const isCI = Boolean(process.env.CI);
 const python = process.platform === 'win32' ? '.venv\\Scripts\\python.exe' : '.venv/bin/python';
@@ -33,8 +34,21 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...fakeMicrophone } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...fakeMicrophone } },
+    {
+      name: 'desktop-chromium',
+      testIgnore: /pwa\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], ...fakeMicrophone },
+    },
+    {
+      name: 'mobile-chromium',
+      testIgnore: /pwa\.spec\.ts/,
+      use: { ...devices['Pixel 7'], ...fakeMicrophone },
+    },
+    {
+      name: 'pwa',
+      testMatch: /pwa\.spec\.ts/,
+      use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4173' },
+    },
   ],
   webServer: [
     {
@@ -52,6 +66,13 @@ export default defineConfig({
       env: { VITE_AUTH_MODE: 'fake' },
       reuseExistingServer: !isCI,
       timeout: 60_000,
+    },
+    {
+      command: 'npm run build && npm run preview',
+      url: 'http://localhost:4173',
+      env: { VITE_AUTH_MODE: 'fake' },
+      reuseExistingServer: !isCI,
+      timeout: 180_000,
     },
   ],
 });

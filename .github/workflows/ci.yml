@@ -96,18 +96,25 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Upload coverage report
+      # Mobile Lighthouse on the built app: accessibility >= 0.95, performance >= 0.80.
+      - name: Lighthouse CI
+        working-directory: frontend
+        run: npx lhci autorun
+
+      - name: Upload coverage and Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: frontend-coverage
-          path: frontend/coverage/lcov.info
+          name: frontend-reports
+          path: |
+            frontend/coverage/lcov.info
+            frontend/lighthouse-reports
           if-no-files-found: ignore
 
   e2e:
-    name: E2E · Playwright smoke
+    name: E2E · Playwright journeys, axe and PWA
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 

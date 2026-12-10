@@ -4,7 +4,9 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 5 of 12 done.** A voice conversation now ends in validated drafts. It masks personal data, extracts facts, routes to the right channel and asks up to four follow-ups. It then fills fixed legal templates, makes portal-safe text and translates, with personal details merged only on the server. Sign-in, case storage, the legal engine and voice are in place. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: Phase 6 of 12 done.** The phone-first app covers the whole journey in 11 languages. It goes from the language picker, consent read aloud, and talking or typing with spoken follow-ups, through details kept away from the AI and an editable review, to copy, portal, print-to-PDF and save. A dashboard shows each case's escalation ladder, next step and countdown. It installs as a PWA, opens offline, and queues recordings made offline. Features land phase by phase; see [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+>
+> ![The journey on a phone](docs/screens/hi-3-talk-follow-up.png)
 
 ## Why
 
@@ -50,7 +52,9 @@ Open http://localhost:5173. You should see **"Backend: ok"**.
 | `make lint` | ruff, ruff format, mypy (strict), ESLint, Prettier, `tsc` |
 | `make format` | Auto-fix formatting in both apps |
 | `make check` | `lint`, then `test` (what CI runs) |
-| `make smoke` | Health-check a running API (`SMOKE_URL=https://…` to point elsewhere) |
+| `make lighthouse` | Build, then Lighthouse CI (mobile): accessibility ≥ 0.95, performance ≥ 0.80 |
+| `make screens` | Refresh the page screenshots in `docs/screens/` from the Playwright journeys |
+| `make smoke` | Live AI smoke test (needs keys); `make smoke-health` checks a running API |
 | `make lock` | Re-pin backend dependencies with pip-tools |
 | `make help` | List every target |
 

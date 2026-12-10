@@ -62,6 +62,7 @@ describe('sign-in page', () => {
   });
 
   it('explains a failed sign-in', async () => {
+    mockApi({});
     const client: AuthClient = {
       ...createFakeAuthClient(memoryStorage()),
       signInWithGoogle: () => Promise.reject(new Error('popup closed')),
@@ -89,7 +90,7 @@ describe('cases page', () => {
     expect(
       await screen.findByRole('heading', { name: 'Road repair spending' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/RTI application/)).toBeInTheDocument();
+    expect(screen.getByText(/RTI application · Draft ·/)).toBeInTheDocument();
   });
 
   it('adds a sample case and refreshes the list', async () => {

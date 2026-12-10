@@ -264,3 +264,50 @@ A warning lists missing personal details. Nothing is invented to fill a gap.
 
 ### D-057 · The fake drafts from the facts it is given
 `FakeLLM` answers `draft_items` from the bullet lines of the facts block when there are any, and from the scenario otherwise. Fake-mode drafts therefore reflect what the citizen confirmed, including their edits, in the offline demo.
+
+### D-058 · Cases move only through recorded events
+`POST /api/cases/{id}/events/` records what happened (`file_rti` on 3 December, `record_reply`, `record_faa_order`…).
+- **Stage moves:** `legal.escalation` decides whether a move is allowed; a move off the ladder is a 409.
+- **Facts:** the dates live in `Case.facts`, and the deadlines are recomputed from them every time. `filed_on` can no longer be set with `PATCH`, so stored deadlines always match the recorded dates.
+- **Starting partway up:** a draft must be filed as the document it is (a draft grievance is filed with `file_grievance`). Climbing the ladder changes `kind` to the new document.
+- **Dates:** a date in the future, or before an earlier step of the case, is a 400 with a plain message.
+- **Dashboard data:** the case JSON adds `deadline_details`, `next_steps` (with `missed` and `days_left` for today in India) and `allowed_actions`. These are computed on every read and never stored.
+
+### D-059 · The citizen edits items, not the letter
+The Review screen edits the numbered items, subject and relief. `/api/draft/` accepts them as `edits` and re-renders the fixed template.
+- **Privacy:** the edits are masked with the session's vault before translation, so a phone number typed into an item never reaches the model.
+- **Why not free text:** the legal frame (section references, fee statement, signature block) stays in tested templates.
+
+### D-060 · The journey lives in `sessionStorage`
+Language, consent version, turns, the latest analysis and the drafts are kept in the tab's `sessionStorage`, so a reload or a dropped tab doesn't lose the conversation.
+- **Personal data on the phone:** the finished drafts contain the citizen's typed details. They stay on the citizen's own device, disappear when the tab closes, and are cleared on sign-out and on "Delete all my data". The typed details themselves are never stored in the browser; only the id of the server record is.
+
+### D-061 · Consent signs in a guest when needed
+The consent screen works signed out. "I agree" signs the visitor in as a guest (Firebase anonymous auth), then records the notice version and language. A link offers a full sign-in for people who want to keep their cases.
+
+### D-062 · Interface translations are machine-made and flagged
+The ten Indian-language interface files were written by the LLM building the project, in one pass, and carry `"_meta": {"needs_review": true}`. A unit test enforces that every file has exactly the English keys and placeholders.
+- **Loading:** English is bundled; the other languages load on demand.
+- **Other languages:** languages beyond the eleven keep English screens but still converse and get letters in their own language.
+- **Before release:** a native speaker should review each file and flip its flag.
+
+### D-063 · Fonts are cached on first use, not precached
+All nine Noto scripts plus Latin are bundled via `@fontsource` with `unicode-range`, so a phone downloads only the scripts on screen. The service worker precaches the app shell only (about 600 KB). Font files are cached `CacheFirst` the first time they are used: precaching every subset would cost about 1.8 MB on first install. The API is never cached.
+
+### D-064 · Offline recordings wait on the phone
+A recording made offline, or whose upload fails for lack of network, is kept in IndexedDB on the device. It is sent, oldest first, when the `online` event fires, then deleted from the phone as soon as it has been transcribed. The server still never stores audio.
+
+### D-065 · "Delete all my data" arrived early
+The consent notice promises deletion "at any time from My cases", so the button (wired to `DELETE /api/me/`, then sign-out) ships in Phase 6 rather than Phase 10. Phase 10 still adds its tests and the privacy page.
+
+### D-066 · PWA checks without Lighthouse's PWA category
+Lighthouse 12 removed the PWA category. Installability is checked directly in Playwright against the production build:
+- the manifest fields;
+- 192/512 px and maskable PNG icons;
+- a controlling service worker;
+- the app opening with the network switched off.
+
+Lighthouse CI still gates accessibility (≥ 0.95) and performance (≥ 0.80, mobile).
+
+### D-067 · The sample-case button is demo-only
+"Add a sample case" shows only with the offline demo sign-in (`AUTH_MODE=fake`). Real users start from "New problem".

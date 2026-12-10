@@ -5,8 +5,14 @@ import { MemoryRouter } from 'react-router';
 import { vi, type Mock } from 'vitest';
 
 import { App } from '../../src/App';
+import type { AudioDeps } from '../../src/lib/audio';
 import { AuthProvider } from '../../src/lib/AuthProvider';
 import { createFakeAuthClient, type AuthClient } from '../../src/lib/auth';
+import { DevicesProvider } from '../../src/lib/devices';
+import { FlowProvider } from '../../src/lib/flow';
+import type { FlowState } from '../../src/lib/flowState';
+import { memoryQueue, type RecordingQueue } from '../../src/lib/offlineQueue';
+import type { SpeechOutput } from '../../src/lib/speech';
 
 /** In-memory `Storage` so fake-auth tests never touch the real localStorage. */
 export function memoryStorage(): Storage {
@@ -29,21 +35,65 @@ export function memoryStorage(): Storage {
   };
 }
 
+/** A speaker that records what it was asked to say instead of making a sound. */
+export interface FakeSpeech extends SpeechOutput {
+  played: Blob[];
+  spoken: { text: string; language: string }[];
+}
+
+export function fakeSpeech(browserVoice = true): FakeSpeech {
+  const played: Blob[] = [];
+  const spoken: { text: string; language: string }[] = [];
+  return {
+    played,
+    spoken,
+    playWav: (blob) => {
+      played.push(blob);
+      return Promise.resolve();
+    },
+    speakWithBrowser: (text, language) => {
+      spoken.push({ text, language });
+      return browserVoice;
+    },
+  };
+}
+
 interface RenderOptions {
   route?: string;
   client?: AuthClient;
+  flow?: FlowState;
+  flowStorage?: Storage;
+  audioDeps?: AudioDeps;
+  speech?: SpeechOutput;
+  queue?: RecordingQueue;
 }
 
 /** Render with the app's providers. Retries are off so failures show at once. */
 export function renderWithProviders(
   ui: ReactElement,
-  { route = '/', client = createFakeAuthClient(memoryStorage()) }: RenderOptions = {},
+  {
+    route = '/',
+    client = createFakeAuthClient(memoryStorage()),
+    flow,
+    flowStorage = memoryStorage(),
+    audioDeps,
+    speech = fakeSpeech(),
+    queue = memoryQueue(),
+  }: RenderOptions = {},
 ): RenderResult {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider client={client}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <FlowProvider storage={flowStorage} {...(flow ? { initial: flow } : {})}>
+          <DevicesProvider
+            speechOutput={speech}
+            recordingQueue={queue}
+            {...(audioDeps ? { audioDeps } : {})}
+          >
+            <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+          </DevicesProvider>
+        </FlowProvider>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -79,7 +129,9 @@ export function mockApi(routes: Record<string, Handler>): Mock {
   const fetchMock = vi.fn((input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const key = `${init.method ?? 'GET'} ${url}`;
-    const handler = routes[key];
+    // The layout checks the backend's health on every page; answer "ok" unless a test says otherwise.
+    const handler =
+      routes[key] ?? (key === 'GET /api/health/' ? () => jsonResponse(HEALTHY) : undefined);
     return Promise.resolve(handler ? handler(init) : jsonResponse({ detail: 'Not found.' }, 404));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -105,8 +157,18 @@ export function sampleCase(overrides: Record<string, unknown> = {}): Record<stri
     registration_no: null,
     drafts: { english_portal: '', english_full: '', native_full: '' },
     deadlines: {},
-    events: [{ at: '2026-12-08T08:30:00.000000Z', action: 'created', detail: 'rti_application' }],
+    events: [
+      {
+        at: '2026-12-08T08:30:00.000000Z',
+        action: 'created',
+        detail: 'rti_application',
+        on: null,
+      },
+    ],
     personal_ref: null,
+    deadline_details: [],
+    next_steps: [],
+    allowed_actions: ['file_rti', 'close'],
     ...overrides,
   };
 }

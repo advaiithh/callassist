@@ -1,4 +1,8 @@
 {
+  "_meta": {
+    "language": "English",
+    "needs_review": false
+  },
   "app": {
     "name": "CallAssist AI",
     "tagline": "Speak your problem in your own language. Get a correctly drafted grievance or RTI application, and never miss a deadline."
@@ -6,13 +10,39 @@
   "nav": {
     "label": "Main",
     "skip": "Skip to content",
-    "talk": "Talk",
+    "start": "New problem",
     "cases": "My cases",
     "signIn": "Sign in",
     "signOut": "Sign out"
   },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "back": "Back",
+    "continue": "Continue",
+    "retry": "Try again",
+    "listen": "Listen",
+    "optional": "optional"
+  },
+  "steps": {
+    "label": "Step {{current}} of {{total}}: {{name}}",
+    "language": "Language",
+    "consent": "Permission",
+    "talk": "Your problem",
+    "details": "Your details",
+    "review": "Check",
+    "output": "File it"
+  },
+  "server": {
+    "waking": "Starting the server, about a minute…",
+    "progress": "Server start-up progress",
+    "down": "The server is not answering right now.",
+    "retry": "Try again"
+  },
+  "offline": {
+    "banner": "You are offline. New recordings stay on this phone and are sent when you are back online.",
+    "queued_one": "{{count}} recording is waiting to be sent.",
+    "queued_other": "{{count}} recordings are waiting to be sent.",
+    "saved": "Saved on this phone. It will be sent when you are back online."
   },
   "home": {
     "statusHeading": "System status",
@@ -21,8 +51,30 @@
     "backendUnreachable": "Backend: not reachable right now",
     "aiMode": "AI mode: {{mode}}",
     "version": "Version: {{version}}",
-    "retry": "Try again",
-    "earlyBuild": "This is an early build. Voice drafting, deadline tracking and appeals arrive in the next phases."
+    "retry": "Try again"
+  },
+  "language": {
+    "heading": "Choose your language",
+    "intro": "Tap your language. You can speak or type in it.",
+    "hear": "Hear a greeting in {{name}}",
+    "other": "More languages",
+    "otherHint": "The screens stay in English, but you can speak and get your letter in this language.",
+    "useOther": "Use this language"
+  },
+  "consent": {
+    "heading": "Before we start",
+    "intro": "Please read or listen to how your information is used.",
+    "what": "What we use: what you say or type about your problem, and the details you type in the form.",
+    "who": "Who processes it: your words go to Google Gemini (or Groq when Gemini is busy) to understand the problem and write the letter. Your name, phone number, address and ID numbers are removed first.",
+    "why": "Why: to draft your grievance or RTI application and remind you of its deadlines.",
+    "voice": "Your voice: recordings are sent to Google Gemini to be turned into text, and are never stored. Please do not say ID numbers aloud.",
+    "free": "Free AI services may use what is sent to improve their products. Nothing that identifies you is sent.",
+    "delete": "Your choice: you can delete everything at any time from My cases.",
+    "agree": "I agree, continue",
+    "agreeing": "Saving…",
+    "signedOut": "You are not signed in. If you continue, we will use a guest account: your cases stay only until you sign out.",
+    "signIn": "Sign in to keep your cases",
+    "failed": "We could not save your permission. Please try again."
   },
   "signin": {
     "heading": "Sign in",
@@ -39,6 +91,101 @@
     "register": "Create an account",
     "failed": "We could not sign you in. Check your details and try again."
   },
+  "talk": {
+    "heading": "Tell us your problem",
+    "prompt": "Press the button and speak, or type below. You can talk for up to one minute at a time.",
+    "record": "Start recording",
+    "stop": "Stop recording",
+    "listening": "Listening… {{elapsed}} of {{limit}}",
+    "working": "Working on it…",
+    "hitLimit": "The recording stopped at one minute. You can record again to add more.",
+    "voiceUnavailable": "Voice is not available for this language yet. Please type instead.",
+    "typeLabel": "Or type your problem",
+    "send": "Send",
+    "you": "You",
+    "assistant": "CallAssist",
+    "readAloud": "Read questions aloud",
+    "understood": "Here is what we understood",
+    "where": "Where it goes",
+    "continue": "That's right, continue",
+    "addMore": "You can also add more details by speaking or typing.",
+    "excluded": "This cannot be filed as a grievance or RTI",
+    "startOver": "Start a new problem",
+    "openChannel": "Open the right place",
+    "problem": {
+      "permission-denied": "Microphone access is blocked. Allow the microphone in your browser settings, or type instead.",
+      "no-microphone": "No microphone was found on this device. You can type instead.",
+      "unsupported": "This browser cannot record. You can type instead.",
+      "failed": "Something went wrong while recording. Please try again.",
+      "upload": "We could not understand the recording. Please try again or type instead.",
+      "limit": "You have used today's AI help. It resets at midnight (India time).",
+      "analyze": "We could not process that. Please try again.",
+      "finished": "This conversation is finished. Start a new problem to continue."
+    }
+  },
+  "details": {
+    "heading": "Your details",
+    "notShared": "Not shared with AI. These details go only into your letter, on our server, after the AI has finished.",
+    "intro": "The authority needs these to reply to you.",
+    "name": "Full name",
+    "address": "Full postal address",
+    "pin": "PIN code",
+    "phone": "Mobile number",
+    "email": "Email",
+    "bpl": "I have a below-poverty-line (BPL) card",
+    "bplHelp": "BPL card holders pay no RTI fee. Attach a copy of the card.",
+    "save": "Save and make my letter",
+    "saving": "Making your letter…",
+    "skip": "Skip for now",
+    "failed": "We could not save your details. Please check them and try again.",
+    "draftFailed": "We could not make your letter. Please try again.",
+    "invalid": {
+      "full_name": "Please enter your name.",
+      "address": "Please enter your address.",
+      "pin_code": "A PIN code has 6 digits and does not start with 0.",
+      "phone": "Enter a 10-digit Indian mobile number.",
+      "email": "Enter a valid email address."
+    }
+  },
+  "review": {
+    "heading": "Check your letter",
+    "intro": "Read each point. Change anything that is wrong, then continue.",
+    "authority": "Send it to",
+    "match": "{{percent}}% match",
+    "subject": "Subject",
+    "items": "Points in the letter",
+    "item": "Point {{number}}",
+    "addItem": "Add a point",
+    "removeItem": "Remove point {{number}}",
+    "relief": "What you want done",
+    "warnings": "Please check",
+    "update": "Update the letter",
+    "updating": "Updating…",
+    "looksRight": "It looks right, continue",
+    "failed": "We could not update the letter. Please try again.",
+    "letter": "Your letter",
+    "draftOf": "Letter {{current}} of {{total}}"
+  },
+  "output": {
+    "heading": "File it yourself",
+    "intro": "Copy the text into the official portal, or print the letter and post it. You sign and pay any fee yourself.",
+    "portalText": "Text for the portal",
+    "characters": "{{count}} of 3,000 characters",
+    "copy": "Copy text",
+    "copied": "Copied",
+    "copyFailed": "Copy did not work. Select the text and copy it by hand.",
+    "openPortal": "Open the official portal",
+    "print": "Print or save as PDF",
+    "save": "Save to My cases",
+    "saving": "Saving…",
+    "saved": "Saved. Track it in My cases.",
+    "saveFailed": "We could not save the case. Please try again.",
+    "native": "In your language",
+    "english": "In English",
+    "attachPdf": "The portal box is too small for the whole letter. Print the full letter to PDF and attach it.",
+    "signature": "Signature of the applicant",
+    "newProblem": "Start a new problem"
+  },
   "cases": {
     "heading": "My cases",
     "addSample": "Add a sample case",
@@ -51,29 +198,34 @@
     "deleteNamed": "Delete {{title}}",
     "confirmDelete": "Delete this case for good?",
     "confirmYes": "Yes, delete",
-    "confirmNo": "No, keep it"
-  },
-  "talk": {
-    "heading": "Tell us your problem",
-    "language": "Language you will speak",
-    "record": "Start recording",
-    "stop": "Stop recording",
-    "prompt": "Press the button and speak. You can talk for up to one minute.",
-    "listening": "Listening… {{elapsed}} of {{limit}}",
-    "working": "Working on it…",
-    "hitLimit": "The recording stopped at one minute. You can record again to add more.",
-    "typeInstead": "Voice is not available for this language yet. Please type instead.",
-    "youSaid": "What you said",
-    "inEnglish": "In English",
-    "listen": "Listen",
-    "problem": {
-      "permission-denied": "Microphone access is blocked. Allow the microphone in your browser settings, or type instead.",
-      "no-microphone": "No microphone was found on this device. You can type instead.",
-      "unsupported": "This browser cannot record. You can type instead.",
-      "failed": "Something went wrong while recording. Please try again.",
-      "upload": "We could not understand the recording. Please try again or type instead.",
-      "limit": "You have used today's AI help. It resets at midnight (India time)."
-    }
+    "confirmNo": "No, keep it",
+    "ladder": "Progress",
+    "done": "Done",
+    "now": "Now",
+    "later": "Later",
+    "nextStep": "Next step",
+    "lastDay": "Last day: {{date}}",
+    "notBefore": "Not before {{date}}",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "today": "Today is the last day",
+    "missed_one": "Missed by {{count}} day",
+    "missed_other": "Missed by {{count}} days",
+    "unverified": "Time limit not confirmed: check with the authority.",
+    "deadlines": "Dates to remember",
+    "authorityActs": "The office must act by",
+    "youAct": "You must act by",
+    "record": "Record what happened",
+    "action": "What happened",
+    "on": "On which day",
+    "registrationNo": "Registration number",
+    "recordSubmit": "Save",
+    "recordFailed": "We could not save that. Check the date and try again.",
+    "noSteps": "Nothing more to do on this case.",
+    "deleteAll": "Delete all my data",
+    "confirmDeleteAll": "This deletes every case and detail stored for you, and signs you out. It cannot be undone.",
+    "deleteAllYes": "Yes, delete everything",
+    "deleteAllFailed": "We could not delete your data. Please try again."
   },
   "caseKind": {
     "grievance": "Grievance",
@@ -82,6 +234,55 @@
     "first_appeal": "RTI first appeal",
     "second_appeal": "RTI second appeal"
   },
+  "stage": {
+    "DRAFT": "Draft",
+    "GRIEVANCE_FILED": "Grievance filed",
+    "CLOSURE_CHECKED": "Reply received",
+    "CPGRAMS_APPEAL_FILED": "Appeal filed",
+    "RTI_FILED": "RTI filed",
+    "FIRST_APPEAL_FILED": "First appeal filed",
+    "SECOND_APPEAL_FILED": "Second appeal filed",
+    "DONE": "Finished"
+  },
+  "action": {
+    "file_grievance": "I filed the grievance",
+    "record_closure": "The grievance was closed",
+    "file_cpgrams_appeal": "I filed a CPGRAMS appeal",
+    "file_rti": "I filed the RTI application",
+    "file_first_appeal": "I filed a first appeal",
+    "file_second_appeal": "I filed a second appeal",
+    "mark_resolved": "My problem is solved",
+    "close": "Close this case",
+    "record_transfer": "The RTI was transferred to another office",
+    "record_reply": "I got the RTI reply",
+    "record_faa_order": "I got the first appeal order"
+  },
+  "nextAction": {
+    "file_grievance": "File the grievance",
+    "record_closure": "When the grievance is closed, check whether the reply solves it",
+    "file_cpgrams_appeal": "Appeal to the Nodal Appellate Authority",
+    "file_rti": "Ask under RTI for the action taken on your grievance",
+    "file_first_appeal": "File a first appeal",
+    "file_second_appeal": "File a second appeal to the Information Commission",
+    "mark_resolved": "Wait for the Information Commission's decision",
+    "close": "Close this case",
+    "record_transfer": "Record the transfer",
+    "record_reply": "Record the reply",
+    "record_faa_order": "Record the order"
+  },
+  "deadline": {
+    "resolution_due": "Grievance should be resolved",
+    "appeal_last_day": "Last day to appeal",
+    "appeal_decision_due": "Appeal should be decided",
+    "transfer_due": "Transfer should happen",
+    "reply_due": "RTI reply due",
+    "first_appeal_last_day": "Last day for a first appeal",
+    "faa_decision_due": "First appeal should be decided",
+    "faa_decision_max": "Latest first appeal decision",
+    "second_appeal_earliest_without_order": "Second appeal possible from",
+    "second_appeal_last_day": "Last day for a second appeal"
+  },
+  "disclaimer": "A drafting aid, not legal advice. Check the authority and the dates before you file.",
   "footer": {
     "disclaimer": "CallAssist AI is a drafting aid, not legal advice. Always check the authority and the dates before you file."
   }

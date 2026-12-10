@@ -41,6 +41,8 @@ help:
 	$(info $(empty)  test-backend       backend tests + coverage, with the Firestore emulator (needs Java))
 	$(info $(empty)  test-backend-fast  backend tests without the emulator, no coverage gate)
 	$(info $(empty)  test-rules         Firestore security-rules tests on the emulator)
+	$(info $(empty)  lighthouse         build, then Lighthouse CI: accessibility >= 0.95, performance >= 0.80)
+	$(info $(empty)  screens            refresh docs/screens/ from the Playwright journeys)
 	$(info $(empty)  lint               ruff, ruff format, mypy, ESLint, Prettier, tsc)
 	$(info $(empty)  format             auto-fix formatting everywhere)
 	$(info $(empty)  check              lint, then test)
@@ -102,6 +104,13 @@ test-frontend:
 
 test-e2e:
 	cd frontend && npm run test:e2e
+
+lighthouse:
+	cd frontend && npm run build && npx lhci autorun
+
+screens: export CAPTURE_SCREENS := 1
+screens:
+	cd frontend && npx playwright test journey --project=mobile-chromium
 
 # --------------------------------------------------------------------- lint
 lint: lint-backend lint-frontend lint-firebase

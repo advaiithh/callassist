@@ -11,3 +11,8 @@
 5. **Consent comes first.** A plain-language notice in the user's language, read aloud, says what is processed, by whom (Google Gemini or Groq) and why. Consent is recorded with its version, language and time.
 6. **Deleting is real.** "Delete my data" removes the user's cases, personal details and consent records (`DELETE /api/me/`).
 7. **Logs never contain content.** AI calls log provider, latency, token counts and outcome only. Transcripts and personal data are filtered out of logs (Phase 10).
+8. **What stays on the phone is short-lived.**
+   - **The journey** (turns, analysis, drafts) is kept in the tab's `sessionStorage`. It is gone when the tab closes, and cleared on sign-out and on "Delete all my data".
+   - **Recordings made offline** wait in IndexedDB on the device and are deleted as soon as they have been transcribed.
+   - **Not kept in the browser:** typed personal details, only the id of their server record.
+   - **Not cached:** the service worker caches the app and fonts, never API responses (D-060, D-063, D-064).

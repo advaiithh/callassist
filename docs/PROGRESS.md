@@ -219,3 +219,48 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 ### Manual checks for the owner (Phase 5)
 1. With keys set and `AI_MODE=live` in `.env`, run `make conversation-samples` and read `docs/samples/live/` as a citizen would. Remove any personal data before committing.
 2. When the Phase 6 UI exists, run 5 conversations by voice.
+
+## Phase 6: frontend experience · 2026-12-10
+
+### Built
+- **The journey, phone first:**
+  - **Language:** eleven large buttons in their own scripts, each with a spoken greeting, plus "More languages" from the API.
+  - **Consent:** the plain-language notice, read aloud; agreeing signs in a guest if needed and records version and language.
+  - **Talk:** a big mic button or typing, conversation bubbles, each follow-up read aloud (can be switched off), then a "here is what we understood" card. Excluded matters show the right place instead.
+  - **Your details:** typed, validated like the backend, and labelled "Not shared with AI".
+  - **Review:** pick among the top authorities with match percentage and reason; edit, add or remove each numbered point, subject and relief; warnings; Listen.
+  - **Output:** copy the portal text (with the 3,000-character count), open the official portal, print or save as PDF, Listen, save to My cases. The disclaimer is on every output.
+  - **My cases:** the escalation ladder in words (Done / Now / Later), the next step with its last valid day and a countdown, the dates to remember with their legal sections, "record what happened", and "Delete all my data".
+- **Backend support:** `POST /api/cases/{id}/events/` with recomputed deadlines, `next_steps` and `allowed_actions` (D-058); `/api/draft/` accepts the citizen's edits and returns items for editing (D-059).
+- **Languages:** interface in English plus Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Malayalam, Odia and Punjabi. The ten are machine-made and flagged `needs_review` (D-062); they load on demand and set `<html lang>`.
+- **Print:** Noto Sans for all nine scripts, A4 with margins, page numbers, and a signature line.
+- **PWA:** installable (manifest, 192/512 and maskable icons drawn by `frontend/scripts/make_icons.py`). The offline shell is cached by Workbox; fonts are cached on first use, and the API never (D-063). Recordings made offline wait on the phone and are sent when back online (D-064).
+- **Cold start:** "Starting the server, about a minute" with a progress bar while a sleeping backend wakes; health checks retry for 90 s.
+- **Accessibility:**
+  - every tap target is at least 48 px and every icon is labelled;
+  - nothing is shown by colour alone (status words and symbols);
+  - a high-contrast (forced colours) outline;
+  - `lang` on every piece of native text.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, mypy strict, ESLint, Prettier, tsc |
+| Backend tests | ✅ 662 passed (plus the emulator tests in `make test-backend`) |
+| Frontend unit tests | ✅ 162 passed · coverage **95%** (`src/lib`, `src/pages`, `src/components`) |
+| Locale files | ✅ all 11 have exactly the 239 English keys and placeholders (unit-tested) |
+| Playwright e2e | ✅ 16 passed: **the full journey in Hindi and in Tamil** on desktop and Pixel 7 (fake mic → follow-up → details → review → output → saved case → record the filing), plus sign-in, cases and health |
+| axe-core | ✅ no serious or critical violations on any page of either journey |
+| PWA (production build) | ✅ manifest fields and icons; a controlling service worker; **opens with the network off** |
+| Lighthouse CI (mobile, median of 3) | ✅ performance **0.94**, accessibility **1.00**, best practices **1.00** |
+| Screenshots | ✅ every page in Hindi and Tamil in `docs/screens/` (`make screens` refreshes them) |
+
+### Known issues
+- **Translations need a native speaker's review:** the interface files and the greetings are machine-made.
+- **Fake-mode follow-ups read "(Hindi) …":** the fake translator only tags the language. Live mode returns real translations.
+- **Local Lighthouse runs need a system browser:** Smart App Control blocks Lighthouse from launching Playwright's Chromium on this PC, so point it at the installed one with `CHROME_PATH`. CI uses the runner's Chrome.
+
+### Manual checks for the owner (Phase 6)
+1. Install the app on an Android phone (Chrome → Add to Home screen) and complete one journey with **TalkBack** on.
+2. Print a Hindi and a Tamil letter to PDF and check that conjuncts render correctly (for example क्ष, त्र, ஸ்ரீ).
+3. Ask native speakers to review `frontend/src/i18n/locales/*.json`, then set `needs_review` to `false` in each file they approve.

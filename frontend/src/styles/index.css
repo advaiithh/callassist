@@ -1,11 +1,102 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+
+  /* Each script in its Noto font, so conjuncts and matras render correctly on screen and paper. */
+  :lang(hi),
+  :lang(mr),
+  :lang(ne),
+  :lang(sa),
+  :lang(mai),
+  :lang(kok),
+  :lang(doi),
+  :lang(brx) {
+    font-family: 'Noto Sans Devanagari', 'Noto Sans', sans-serif;
+  }
+  :lang(bn),
+  :lang(as) {
+    font-family: 'Noto Sans Bengali', 'Noto Sans', sans-serif;
+  }
+  :lang(ta) {
+    font-family: 'Noto Sans Tamil', 'Noto Sans', sans-serif;
+  }
+  :lang(te) {
+    font-family: 'Noto Sans Telugu', 'Noto Sans', sans-serif;
+  }
+  :lang(gu) {
+    font-family: 'Noto Sans Gujarati', 'Noto Sans', sans-serif;
+  }
+  :lang(kn) {
+    font-family: 'Noto Sans Kannada', 'Noto Sans', sans-serif;
+  }
+  :lang(ml) {
+    font-family: 'Noto Sans Malayalam', 'Noto Sans', sans-serif;
+  }
+  :lang(or) {
+    font-family: 'Noto Sans Oriya', 'Noto Sans', sans-serif;
+  }
+  :lang(pa) {
+    font-family: 'Noto Sans Gurmukhi', 'Noto Sans', sans-serif;
+  }
+  :lang(en) {
+    font-family: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* High-contrast (Windows) mode: keep every control's edge visible. */
+  @media (forced-colors: active) {
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      border: 1px solid CanvasText;
+    }
+  }
+}
+
+/* The printed letter: A4, proper margins, page numbers, nothing but the letter. */
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm 18mm 22mm;
+
+    @bottom-center {
+      content: counter(page) ' / ' counter(pages);
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 9pt;
+    }
+  }
+
+  body {
+    background: white;
+    font-size: 11.5pt;
+    line-height: 1.5;
+  }
+
+  .letter {
+    break-before: page;
+  }
+
+  .letter:first-of-type {
+    break-before: auto;
+  }
+
+  .letter pre {
+    font-size: 11.5pt;
+  }
+
+  .signature {
+    break-inside: avoid;
   }
 }
