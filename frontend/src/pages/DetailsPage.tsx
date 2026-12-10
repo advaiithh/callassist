@@ -166,18 +166,26 @@ function DetailsForm({ initial }: { initial: FormValues }): JSX.Element {
 
   const field = (
     name: Field,
-    options: { type?: string; autoComplete: string; inputMode?: 'numeric' | 'tel' | 'email' },
+    options: {
+      type?: string;
+      autoComplete: string;
+      inputMode?: 'numeric' | 'tel' | 'email';
+      help?: string;
+    },
     optional = false,
   ): JSX.Element => {
     const invalid = problems.includes(name);
     const id = `details-${name}`;
+    const describedBy = [options.help ? `${id}-help` : '', invalid ? `${id}-error` : '']
+      .filter(Boolean)
+      .join(' ');
     const common = {
       id,
       name,
       value: values[name],
       autoComplete: options.autoComplete,
       'aria-invalid': invalid,
-      'aria-describedby': invalid ? `${id}-error` : undefined,
+      'aria-describedby': describedBy || undefined,
       className: `mt-1 w-full rounded-lg border-2 bg-white px-3 text-lg ${
         invalid ? 'border-red-700' : 'border-slate-400'
       }`,
@@ -204,6 +212,11 @@ function DetailsForm({ initial }: { initial: FormValues }): JSX.Element {
             className={`${common.className} min-h-12`}
           />
         )}
+        {options.help && (
+          <p id={`${id}-help`} className="mt-1 text-sm text-slate-700">
+            {options.help}
+          </p>
+        )}
         {invalid && (
           <p id={`${id}-error`} className="mt-1 font-semibold text-red-800">
             <span aria-hidden="true">⚠ </span>
@@ -220,7 +233,11 @@ function DetailsForm({ initial }: { initial: FormValues }): JSX.Element {
       {field('address', { autoComplete: 'street-address' })}
       {field('pin_code', { autoComplete: 'postal-code', inputMode: 'numeric' }, true)}
       {field('phone', { type: 'tel', autoComplete: 'tel', inputMode: 'tel' }, true)}
-      {field('email', { type: 'email', autoComplete: 'email', inputMode: 'email' }, true)}
+      {field(
+        'email',
+        { type: 'email', autoComplete: 'email', inputMode: 'email', help: t('details.emailHelp') },
+        true,
+      )}
       <label className="flex min-h-12 items-start gap-3">
         <input
           type="checkbox"

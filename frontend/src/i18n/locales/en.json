@@ -132,6 +132,7 @@
     "pin": "PIN code",
     "phone": "Mobile number",
     "email": "Email",
+    "emailHelp": "Deadline reminders are emailed here. Leave it empty to get none.",
     "bpl": "I have a below-poverty-line (BPL) card",
     "bplHelp": "BPL card holders pay no RTI fee. Attach a copy of the card.",
     "save": "Save and make my letter",

@@ -78,6 +78,9 @@ describe('details page', () => {
       flowStorage: storage,
     });
     expect(await screen.findByText(/Not shared with AI/)).toBeVisible();
+    expect(screen.getByLabelText('Email (optional)')).toHaveAccessibleDescription(
+      /Deadline reminders are emailed here/,
+    );
     await userEvent.type(screen.getByLabelText('Full name'), 'Ravi Kumar');
     await userEvent.type(screen.getByLabelText('Full postal address'), '12 Station Road, Pune');
     await userEvent.type(screen.getByLabelText('PIN code (optional)'), '411001');

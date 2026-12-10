@@ -304,3 +304,37 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 
 ### Manual checks for the owner (Phase 7)
 1. With keys set, photograph 3 printed sample replies on a phone (one fixed, one "forwarded", one "under examination") and check the verdicts on the dashboard.
+
+## Phase 8: deadlines, reminders and notifications · 2026-12-10
+
+### Built
+- **`legal/reminders.py`:** the rules for which reminders are due today.
+  - **Bands:** 7, 3 and 1 days before each deadline, and on the day, with catch-up after a missed run.
+  - **Relevance:** only the deadlines that matter at the case's stage.
+  - **Ids:** stable, and they change if the deadline moves (D-075).
+- **`notifications/`:**
+  - the daily job (`run_reminders`), which is idempotent through `Case.reminders_sent` and records a reminder only after the mail server accepts it;
+  - emails in 11 languages (`messages.json`), with dates as `dd-mm-yyyy` and one-line subjects;
+  - `POST /api/cron/reminders/`, protected by `X-Cron-Secret` (D-076 to D-080).
+- **`.github/workflows/reminders.yml`:** daily at 03:30 UTC (09:00 IST), plus a manual trigger. It retries while Render wakes, and skips with a notice until the `API_URL` and `CRON_SECRET` secrets are set.
+- **The app:** "Your details" says that deadline reminders go to the email typed there.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ ruff, mypy strict (129 files), ESLint, Prettier, tsc |
+| Backend tests | ✅ 849 passed (plus the emulator tests) · coverage 97% without the emulator |
+| **Whole RTI lifecycle** (freezegun, one cron call per day for six months) | ✅ exactly 13 reminders on the right days:<br>• the reply due date (7, 3, 1 days and the day);<br>• the moved first-appeal deadline after a late reply, until the appeal was filed;<br>• the FAA's decision date;<br>• the second-appeal last day |
+| Idempotent | ✅ a second run on the same day sends nothing; a failed send is retried the next day |
+| Secret | ✅ wrong or missing `X-Cron-Secret` → 403; no secret configured → always 403 |
+| Hindi email | ✅ subject and body in Hindi with `01-12-2026` |
+| Frontend unit tests | ✅ 177 passed |
+
+### Known issues
+- **No web push:** Firebase Cloud Messaging push is not built; it is optional (D-079).
+
+### Manual checks for the owner (Phase 8)
+1. **After Phase 12 (deployment):**
+   - set the repository secrets `API_URL` (the Render URL) and `CRON_SECRET` (the same value as on Render);
+   - set SMTP credentials on Render, for example the Brevo free tier: `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`.
+2. Run **Actions → Reminders → Run workflow** and check that it succeeds.

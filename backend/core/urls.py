@@ -11,6 +11,7 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("", include("cases.urls")),
     path("", include("conversation.urls")),
+    path("", include("notifications.urls")),
 ]
 
 handler404 = "core.views.not_found"

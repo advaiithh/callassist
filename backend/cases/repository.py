@@ -16,6 +16,7 @@ from __future__ import annotations
 import functools
 import threading
 from collections import defaultdict
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, Protocol
 
 from django.conf import settings
@@ -55,6 +56,10 @@ class CaseRepository(Protocol):
 
     def delete_case(self, uid: str, case_id: str) -> bool:
         """Delete a case; ``False`` if it did not exist."""
+        ...
+
+    def all_cases(self) -> Iterator[Case]:
+        """Every user's cases, for the daily reminder job only (never for a request)."""
         ...
 
 
@@ -104,6 +109,15 @@ class InMemoryCaseRepository:
     def delete_case(self, uid: str, case_id: str) -> bool:
         with self._lock:
             return self._cases[uid].pop(case_id, None) is not None
+
+    def all_cases(self) -> Iterator[Case]:
+        with self._lock:
+            cases = [
+                case.model_copy(deep=True)
+                for user in self._cases.values()
+                for case in user.values()
+            ]
+        yield from cases
 
     # personal details ----------------------------------------------------
     def save_personal(
@@ -204,6 +218,11 @@ class FirestoreCaseRepository:
             return False
         reference.delete()
         return True
+
+    def all_cases(self) -> Iterator[Case]:
+        # A collection-group scan with no filter needs no extra index.
+        for snapshot in self._db.collection_group("cases").stream():
+            yield Case.from_store(snapshot.to_dict() or {})
 
     # personal details ----------------------------------------------------
     def save_personal(

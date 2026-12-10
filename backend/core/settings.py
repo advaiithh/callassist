@@ -106,6 +106,20 @@ FIREBASE_SERVICE_ACCOUNT_JSON = env_str("FIREBASE_SERVICE_ACCOUNT_JSON")
 USE_FIRESTORE_EMULATOR = env_bool("USE_FIRESTORE_EMULATOR", default=False)
 FIRESTORE_EMULATOR_HOST = env_str("FIRESTORE_EMULATOR_HOST", "localhost:8080")
 
+# --------------------------------------------------------------------------- reminders
+#: Shared secret the daily GitHub Actions job sends in ``X-Cron-Secret``. Empty disables the job.
+CRON_SECRET = env_str("CRON_SECRET")
+#: Where the app lives, for links in reminder emails.
+APP_URL = env_str("APP_URL", "http://localhost:5173")
+EMAIL_BACKEND = env_str("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env_str("EMAIL_HOST")
+EMAIL_PORT = env_int("EMAIL_PORT", default=587, minimum=1)
+EMAIL_HOST_USER = env_str("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "CallAssist AI <reminders@localhost>")
+
 # --------------------------------------------------------------------------- API
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

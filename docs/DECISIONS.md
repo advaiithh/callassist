@@ -346,3 +346,41 @@ A saved case stores the numbered points of its document (`points`), so a reply c
 
 ### D-074 · The demo GIF comes from the end-to-end test
 `make demo-gif` runs the escalation Playwright test with `CAPTURE_GIF=1` and stitches its frames with `gifenc` (pure JavaScript, no ffmpeg). The demo therefore always shows the real, tested flow.
+
+### D-075 · Reminder bands, with catch-up
+**Bands:** each deadline is reminded in four bands: 7, 3 and 1 days before, and on the day. A reminder belongs to the first day of its band, so a daily run sends exactly on those days.
+
+**Missed runs:** if a run is missed (Render down, Actions late), the next run sends that band with the true number of days left instead of skipping it.
+
+**Ids:** a reminder's id is `key:due-date:band`. If a deadline moves (a transfer, a late reply), the new date is reminded afresh.
+
+**Which deadlines:** only the deadlines that matter at the case's stage (`legal.reminders.RELEVANT`):
+- the PIO's reply until it arrives;
+- the first appeal until it is filed;
+- the FAA's decision until the order comes;
+- then the second appeal.
+
+The office's own deadlines are reminded too, worded "the office must act by this date".
+
+### D-076 · Reminders go only to the email the citizen typed
+Reminders go to the optional email in "Your details", never to the sign-in address, which is not stored. With no email, nothing is sent and the dashboard still shows every countdown. The form says so next to the field. To stop reminders, the citizen deletes the case or all their data.
+
+### D-077 · "Sent" is recorded on the case, after the mail server accepts it
+The ids of sent reminders live on the case document (`reminders_sent`). Each id is added only after `send_mail` succeeds, so a failed send is retried on the next run, and a second run on the same day sends nothing.
+
+The job scans every case with one collection-group query (no index needed). That is fine at free-tier scale; at larger scale add a `next_reminder_on` field and query it.
+
+### D-078 · Reminder emails in 11 languages
+The wording is in `notifications/messages.json`:
+- **Deadline names:** copied from the app's locale files, so email and app agree.
+- **Indian languages:** machine-made and flagged `needs_review`.
+- **Other languages:** fall back to English.
+- **Dates:** `dd-mm-yyyy`, as on Indian government documents, which reads the same in every script.
+- **Subjects:** collapsed to one line, so a case title can never inject a mail header.
+
+### D-079 · No web push yet
+Firebase Cloud Messaging web push is optional in BUILD_PROMPT. It would need VAPID keys, a push handler in the service worker and a permission prompt. Email plus the dashboard countdowns cover the need on a phone, so push is left for later.
+
+### D-080 · Securing the cron endpoint
+- **The endpoint:** `POST /api/cron/reminders/` compares `X-Cron-Secret` with `CRON_SECRET` in constant time and refuses every call (403) when no secret is configured.
+- **The workflow:** `reminders.yml` runs at 03:30 UTC (09:00 IST). It skips with a notice until the `API_URL` and `CRON_SECRET` repository secrets exist, and retries for up to five minutes so a sleeping Render instance can wake. Its log shows counts only.

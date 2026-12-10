@@ -105,6 +105,9 @@ class Case(BaseModel):
     #: The numbered points (grievance facts or RTI items) of the filed document, used to
     #: check a reply against what was actually asked.
     points: list[str] = Field(default_factory=list)
+    #: Ids of deadline reminders already emailed (``legal.reminders.Reminder.id``), so the
+    #: daily job never sends the same one twice.
+    reminders_sent: list[str] = Field(default_factory=list)
     #: Id of the ``users/{uid}/personal`` document merged into drafts, if any.
     personal_ref: str | None = None
 

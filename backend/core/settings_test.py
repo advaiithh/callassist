@@ -22,5 +22,7 @@ for _key in ("GEMINI_API_KEY", "GROQ_API_KEY"):
 os.environ["AI_KILL_SWITCH"] = "0"
 os.environ["DAILY_AI_CALLS_PER_USER"] = "40"
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-not-a-secret")
+os.environ["CRON_SECRET"] = "test-cron-secret"  # noqa: S105 - test-only value
+os.environ["APP_URL"] = "https://callassist.example"
 
 from core.settings import *  # noqa: E402

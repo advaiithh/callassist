@@ -16,3 +16,7 @@
    - **Recordings made offline** wait in IndexedDB on the device and are deleted as soon as they have been transcribed.
    - **Not kept in the browser:** typed personal details, only the id of their server record.
    - **Not cached:** the service worker caches the app and fonts, never API responses (D-060, D-063, D-064).
+9. **Reminder emails use only what the citizen typed for them.**
+   - **The address:** the optional email in "Your details" (D-076).
+   - **The email itself:** the case title, the deadline and its date.
+   - **The logs:** counts only.
