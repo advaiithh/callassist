@@ -581,3 +581,21 @@ The owner wants "no water since morning" to be handled end to end. On 2026-12-11
   - **Contents:** Delhi, Mumbai, Bengaluru, Chennai and Lucknow, plus village water in Bihar and Uttar Pradesh.
   - **Trust:** every number names its sources and stays `verified: false` until the owner checks it, and the app says so.
   - **Omissions:** cities whose sources disagreed, such as Hyderabad, are left out on purpose. Areas not yet listed still get the letter and a "share" button, with a note to send it to the municipal office or gram panchayat.
+
+### D-108 · More cities, statewide services, and how conflicting sources are handled
+The directory grew on 2026-12-11. It now covers:
+- **Cities (13):** Delhi, Mumbai, Bengaluru, Chennai, Hyderabad, Kolkata, Pune, Ahmedabad, Surat, Nagpur, Chandigarh, Lucknow and Patna.
+- **Statewide services (3):** Kerala Water Authority, Rajasthan (PHED through the Rajasthan Sampark helpline 181) and Madhya Pradesh (the urban bodies' line and the CM Helpline 181).
+- **Village water (2):** Bihar and Uttar Pradesh.
+
+**Rules for what goes in:**
+- **Conflicting sources:** only the number the office's own website gives, or that several sources agree on. For example:
+  - **Kolkata:** the official page and other sites give different toll-free numbers, so only the control room on KMC's own pages is used.
+  - **Rajasthan:** the water department's toll-free numbers conflict, so only 181, which its official FAQ names, is used.
+  - **Hyderabad:** it is back in, because several sources now agree on 155313 as the complaint line.
+- **Single sources:** channels found on only one third-party site are left out, such as a WhatsApp number for Kolkata or Patna.
+- **PIN ranges:** given only where city limits are clear:
+  - Pune and Kolkata match by town name only, because Pimpri-Chinchwad and Bidhannagar share their PIN codes;
+  - Kerala's range skips Lakshadweep (6825xx);
+  - Mumbai stops before Thane.
+- **A new area type, `state`,** for statewide water services. The order is: a city by PIN code, then a statewide service by PIN code, then a city by name, then a statewide service by name, then the state, and finally the state's village water line.

@@ -510,3 +510,8 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 1. **Directory numbers:** check each one in `backend/legal/data/local_offices.json` on the office's own website, then set `"verified": true`. Add more cities the same way, each with its source.
 2. **Keys:** get a Groq key (the new first choice). Optionally register for Bhashini, if a proof-of-concept use fits.
 3. **Live sending:** on a phone, check that Call and WhatsApp open with the complaint filled in.
+
+### Directory expansion · 2026-12-11
+- **What was added:** 8 more cities (Hyderabad, Kolkata, Pune, Ahmedabad, Surat, Nagpur, Chandigarh, Patna) and statewide water services for Kerala, Rajasthan and Madhya Pradesh, for 18 entries in all (D-108).
+- **Trust:** every entry is sourced and unverified until the owner checks it.
+- **Tests:** they cover every new PIN range, the statewide matching, the cities matched by name only, and the Lakshadweep exclusion. The legal package stays at 100% coverage.

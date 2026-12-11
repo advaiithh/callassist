@@ -1,17 +1,38 @@
 {
-  "note": "Local offices that take complaints about civic services, used for one-tap sending. Every contact comes from the sources listed and stays verified: false until the owner confirms it on the office's own website. Cities whose sources disagreed (for example Hyderabad) are left out on purpose rather than guessed. State entries cover rural piped water only.",
+  "note": "Local offices that take complaints about civic services, used for one-tap sending. Every contact comes from the sources listed and stays verified: false until the owner confirms it on the office's own website. Where sources disagreed, only the number the office's own site or several sources agree on is used. PIN ranges are given only where city limits are clear: Pune and Kolkata match by town name, because neighbouring corporations (Pimpri-Chinchwad, Bidhannagar) share their PIN codes. 'state' areas are statewide water services; 'state_rural' entries cover village piped water only.",
   "checked_on": "2026-12-11",
   "offices": [
     {
       "id": "delhi-jal-board",
       "service": "water",
       "name": "Delhi Jal Board",
-      "area": {"kind": "city", "state": "Delhi", "names": ["Delhi", "New Delhi"], "pin_prefixes": ["110"], "pin_ranges": []},
+      "area": {
+        "kind": "city",
+        "state": "Delhi",
+        "names": [
+          "Delhi",
+          "New Delhi"
+        ],
+        "pin_prefixes": [
+          "110"
+        ],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "1916", "label": "24x7 central control room"},
-        {"kind": "website", "value": "https://delhijalboard.delhi.gov.in", "label": "Delhi Jal Board"}
+        {
+          "kind": "phone",
+          "value": "1916",
+          "label": "24x7 central control room"
+        },
+        {
+          "kind": "website",
+          "value": "https://delhijalboard.delhi.gov.in",
+          "label": "Delhi Jal Board"
+        }
       ],
-      "sources": ["https://delhijalboard.delhi.gov.in/jalboard/water"],
+      "sources": [
+        "https://delhijalboard.delhi.gov.in/jalboard/water"
+      ],
       "source_kind": "official",
       "verified": false
     },
@@ -19,10 +40,32 @@
       "id": "mumbai-bmc-water",
       "service": "water",
       "name": "Brihanmumbai Municipal Corporation (water supply)",
-      "area": {"kind": "city", "state": "Maharashtra", "names": ["Mumbai", "Bombay"], "pin_prefixes": [], "pin_ranges": [[400001, 400104]]},
+      "area": {
+        "kind": "city",
+        "state": "Maharashtra",
+        "names": [
+          "Mumbai",
+          "Bombay"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            400001,
+            400104
+          ]
+        ]
+      },
       "channels": [
-        {"kind": "phone", "value": "1916", "label": "24-hour civic helpline"},
-        {"kind": "whatsapp", "value": "918999228999", "label": "MyBMC Assist"}
+        {
+          "kind": "phone",
+          "value": "1916",
+          "label": "24-hour civic helpline"
+        },
+        {
+          "kind": "whatsapp",
+          "value": "918999228999",
+          "label": "MyBMC Assist"
+        }
       ],
       "sources": [
         "https://www.lokmattimes.com/mumbai/mumbai-bmc-chief-orders-immediate-action-on-water-supply-complaints-a507/",
@@ -36,10 +79,29 @@
       "id": "bengaluru-bwssb",
       "service": "water",
       "name": "Bangalore Water Supply and Sewerage Board (BWSSB)",
-      "area": {"kind": "city", "state": "Karnataka", "names": ["Bengaluru", "Bangalore"], "pin_prefixes": ["560"], "pin_ranges": []},
+      "area": {
+        "kind": "city",
+        "state": "Karnataka",
+        "names": [
+          "Bengaluru",
+          "Bangalore"
+        ],
+        "pin_prefixes": [
+          "560"
+        ],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "1916", "label": "Water complaints"},
-        {"kind": "website", "value": "https://bwssb.karnataka.gov.in", "label": "BWSSB"}
+        {
+          "kind": "phone",
+          "value": "1916",
+          "label": "Water complaints"
+        },
+        {
+          "kind": "website",
+          "value": "https://bwssb.karnataka.gov.in",
+          "label": "BWSSB"
+        }
       ],
       "sources": [
         "https://www.citizennest.com/guide/water-supply-complaint-online",
@@ -52,12 +114,33 @@
       "id": "chennai-cmwssb",
       "service": "water",
       "name": "Chennai Metropolitan Water Supply and Sewerage Board (Metrowater)",
-      "area": {"kind": "city", "state": "Tamil Nadu", "names": ["Chennai", "Madras"], "pin_prefixes": ["600"], "pin_ranges": []},
+      "area": {
+        "kind": "city",
+        "state": "Tamil Nadu",
+        "names": [
+          "Chennai",
+          "Madras"
+        ],
+        "pin_prefixes": [
+          "600"
+        ],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "04445674567", "label": "24x7 grievance line"},
-        {"kind": "website", "value": "https://cmwssb.tn.gov.in", "label": "Chennai Metrowater"}
+        {
+          "kind": "phone",
+          "value": "04445674567",
+          "label": "24x7 grievance line"
+        },
+        {
+          "kind": "website",
+          "value": "https://cmwssb.tn.gov.in",
+          "label": "Chennai Metrowater"
+        }
       ],
-      "sources": ["https://cmwssb.tn.gov.in/node/106"],
+      "sources": [
+        "https://cmwssb.tn.gov.in/node/106"
+      ],
       "source_kind": "official",
       "verified": false
     },
@@ -65,9 +148,23 @@
       "id": "lucknow-municipal-corporation",
       "service": "water",
       "name": "Lucknow Municipal Corporation (Jal Sansthan)",
-      "area": {"kind": "city", "state": "Uttar Pradesh", "names": ["Lucknow"], "pin_prefixes": ["226"], "pin_ranges": []},
+      "area": {
+        "kind": "city",
+        "state": "Uttar Pradesh",
+        "names": [
+          "Lucknow"
+        ],
+        "pin_prefixes": [
+          "226"
+        ],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "1533", "label": "Municipal helpline"}
+        {
+          "kind": "phone",
+          "value": "1533",
+          "label": "Municipal helpline"
+        }
       ],
       "sources": [
         "https://sundayguardianlive.com/india/lucknow-is-facing-power-cut-water-supply-crisis-amid-heatwave-heres-how-where-to-file-complaint-contact-no-temperature-more-197159/"
@@ -76,12 +173,467 @@
       "verified": false
     },
     {
+      "id": "hyderabad-hmwssb",
+      "service": "water",
+      "name": "Hyderabad Metropolitan Water Supply and Sewerage Board (HMWSSB)",
+      "area": {
+        "kind": "city",
+        "state": "Telangana",
+        "names": [
+          "Hyderabad",
+          "Secunderabad"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            500001,
+            500100
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "155313",
+          "label": "Complaint line"
+        }
+      ],
+      "sources": [
+        "https://complaintmitra.in/en/support-directory/water-hmwssb-hyderabad-complaint",
+        "https://www.citizennest.com/guide/water-supply-complaint-online",
+        "https://complainthub.org/hmwssb-hyderabad-help/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "kolkata-kmc-water",
+      "service": "water",
+      "name": "Kolkata Municipal Corporation (water supply)",
+      "area": {
+        "kind": "city",
+        "state": "West Bengal",
+        "names": [
+          "Kolkata",
+          "Calcutta"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": []
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "03322861212",
+          "label": "KMC control room"
+        }
+      ],
+      "sources": [
+        "https://www.kmcgov.in/KMCPortal/jsp/WaterSupply.jsp",
+        "https://www.kmcgov.in/KMCPortal/jsp/KMCDrainageFAQs.jsp"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "pune-pmc-water",
+      "service": "water",
+      "name": "Pune Municipal Corporation (water supply)",
+      "area": {
+        "kind": "city",
+        "state": "Maharashtra",
+        "names": [
+          "Pune",
+          "Poona"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": []
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "18001030222",
+          "label": "PMC helpline"
+        },
+        {
+          "kind": "phone",
+          "value": "02025501383",
+          "label": "24-hour water supply line"
+        },
+        {
+          "kind": "whatsapp",
+          "value": "919689900002",
+          "label": "PMC WhatsApp"
+        }
+      ],
+      "sources": [
+        "https://www.punenow.com/pune-pmc-implements-weekly-water-cuts-in-the-city-to-stretch-water-availability-till-august-27/",
+        "https://www.mypunepulse.com/pune-news-now-raise-water-supply-related-issues-on-pmcs-launches-24-hour-helpline/",
+        "https://www.punekarnews.in/pune-pmc-to-start-helpline-number-for-water-related-complaints-from-1st-march/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "ahmedabad-amc",
+      "service": "water",
+      "name": "Ahmedabad Municipal Corporation (CCRS complaints)",
+      "area": {
+        "kind": "city",
+        "state": "Gujarat",
+        "names": [
+          "Ahmedabad",
+          "Amdavad"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            380001,
+            380061
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "155303",
+          "label": "24x7 complaint line"
+        },
+        {
+          "kind": "whatsapp",
+          "value": "917567855303",
+          "label": "AMC WhatsApp"
+        },
+        {
+          "kind": "email",
+          "value": "ccrs@ahmedabadcity.gov.in",
+          "label": "Complaint cell"
+        },
+        {
+          "kind": "website",
+          "value": "https://www.amccrs.com",
+          "label": "AMC citizen portal"
+        }
+      ],
+      "sources": [
+        "https://www.amccrs.com/",
+        "https://www.amccrs.com/AMCPortal/Complaint/RegisterManual"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "surat-smc",
+      "service": "water",
+      "name": "Surat Municipal Corporation (hydraulic department)",
+      "area": {
+        "kind": "city",
+        "state": "Gujarat",
+        "names": [
+          "Surat"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            395001,
+            395023
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "18001238000",
+          "label": "Toll-free complaint line"
+        },
+        {
+          "kind": "website",
+          "value": "https://www.suratmunicipal.gov.in",
+          "label": "Surat Municipal Corporation"
+        }
+      ],
+      "sources": [
+        "https://www.suratmunicipal.gov.in/FAQs/HydraulicDepartment",
+        "https://www.krhnews.com/surat-municipal-corporation-helpline-numbers-2026/",
+        "https://complainthub.org/smc-surat/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "nagpur-ocw",
+      "service": "water",
+      "name": "Orange City Water (Nagpur Municipal Corporation)",
+      "area": {
+        "kind": "city",
+        "state": "Maharashtra",
+        "names": [
+          "Nagpur"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            440001,
+            440037
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "18002669899",
+          "label": "Toll-free water supply line"
+        },
+        {
+          "kind": "whatsapp",
+          "value": "917028903636",
+          "label": "Grievance cell"
+        },
+        {
+          "kind": "email",
+          "value": "contact@ocwindia.com",
+          "label": "Water supply complaints"
+        },
+        {
+          "kind": "website",
+          "value": "https://ocwindia.com",
+          "label": "Orange City Water"
+        }
+      ],
+      "sources": [
+        "https://ocwindia.com/contact_us",
+        "https://thelivenagpur.com/2026/08/13/free-emergency-water-tankers-ocw-steps-up-support-for-nagpur-households/"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "chandigarh-mc",
+      "service": "water",
+      "name": "Municipal Corporation Chandigarh (complaint centre)",
+      "area": {
+        "kind": "city",
+        "state": "Chandigarh",
+        "names": [
+          "Chandigarh"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            160001,
+            160036
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "01722787200",
+          "label": "Complaint centre, Sector 17"
+        }
+      ],
+      "sources": [
+        "http://mcchandigarh.gov.in/?q=complaints"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "patna-municipal-corporation",
+      "service": "water",
+      "name": "Patna Municipal Corporation",
+      "area": {
+        "kind": "city",
+        "state": "Bihar",
+        "names": [
+          "Patna"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            800001,
+            800030
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "155304",
+          "label": "24x7 helpline"
+        }
+      ],
+      "sources": [
+        "https://proagenda.co.in/guides/complaint-patna-nagar-nigam",
+        "https://patnapress.com/patna-rain-alert-corporation-response/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "kerala-water-authority",
+      "service": "water",
+      "name": "Kerala Water Authority",
+      "area": {
+        "kind": "state",
+        "state": "Kerala",
+        "names": [
+          "Kerala",
+          "Thiruvananthapuram",
+          "Trivandrum",
+          "Kochi",
+          "Cochin",
+          "Ernakulam",
+          "Kozhikode",
+          "Calicut",
+          "Thrissur",
+          "Kollam",
+          "Kannur",
+          "Alappuzha",
+          "Kottayam",
+          "Palakkad",
+          "Malappuram"
+        ],
+        "pin_prefixes": [],
+        "pin_ranges": [
+          [
+            670001,
+            682550
+          ],
+          [
+            682560,
+            695615
+          ]
+        ]
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "1916",
+          "label": "Toll-free complaint line"
+        },
+        {
+          "kind": "email",
+          "value": "1916cckwa@gmail.com",
+          "label": "Consumer complaints"
+        },
+        {
+          "kind": "website",
+          "value": "https://kwa.kerala.gov.in",
+          "label": "Kerala Water Authority"
+        }
+      ],
+      "sources": [
+        "https://kwa.kerala.gov.in/en/contact-us/",
+        "https://kwa.kerala.gov.in/en/consumer-grievances/"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "rajasthan-phed",
+      "service": "water",
+      "name": "Public Health Engineering Department, Rajasthan (Rajasthan Sampark)",
+      "area": {
+        "kind": "state",
+        "state": "Rajasthan",
+        "names": [
+          "Rajasthan",
+          "Jaipur",
+          "Jodhpur",
+          "Udaipur",
+          "Kota",
+          "Ajmer",
+          "Bikaner",
+          "Alwar",
+          "Bhilwara"
+        ],
+        "pin_prefixes": [
+          "30",
+          "31",
+          "32",
+          "33",
+          "34"
+        ],
+        "pin_ranges": []
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "181",
+          "label": "Rajasthan Sampark helpline"
+        },
+        {
+          "kind": "website",
+          "value": "https://phedwater.rajasthan.gov.in",
+          "label": "PHED Rajasthan"
+        }
+      ],
+      "sources": [
+        "https://phedwater.rajasthan.gov.in/content/raj/water/public-health-engineering-department/en/faq.html"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "madhya-pradesh-urban-water",
+      "service": "water",
+      "name": "Madhya Pradesh urban bodies (e-Nagar Palika) and CM Helpline",
+      "area": {
+        "kind": "state",
+        "state": "Madhya Pradesh",
+        "names": [
+          "Madhya Pradesh",
+          "Indore",
+          "Bhopal",
+          "Jabalpur",
+          "Gwalior",
+          "Ujjain",
+          "Sagar"
+        ],
+        "pin_prefixes": [
+          "45",
+          "46",
+          "47",
+          "48"
+        ],
+        "pin_ranges": []
+      },
+      "channels": [
+        {
+          "kind": "phone",
+          "value": "18002335522",
+          "label": "Urban bodies 24x7 line"
+        },
+        {
+          "kind": "phone",
+          "value": "181",
+          "label": "CM Helpline (drinking water)"
+        }
+      ],
+      "sources": [
+        "https://www.mpenagarpalika.gov.in/irj/portal/anonymous/Home/qlContactUs",
+        "https://www.business-standard.com/india-news/mp-cm-orders-safe-drinking-water-supply-for-all-after-indore-tragedy-126011100305_1.html"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
       "id": "uttar-pradesh-jjm-rural",
       "service": "water",
       "name": "Jal Jeevan Mission, Uttar Pradesh (village piped water)",
-      "area": {"kind": "state_rural", "state": "Uttar Pradesh", "names": [], "pin_prefixes": [], "pin_ranges": []},
+      "area": {
+        "kind": "state_rural",
+        "state": "Uttar Pradesh",
+        "names": [],
+        "pin_prefixes": [],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "18001212164", "label": "Toll-free"}
+        {
+          "kind": "phone",
+          "value": "18001212164",
+          "label": "Toll-free"
+        }
       ],
       "sources": [
         "https://jjm.up.gov.in/WebReport/ComplaintDetails?Action1=13&DistrictId=483&M_Scheme_Status_Id=Pending&Level=&Header=Incoming+Complaints(Lucknow)"
@@ -93,11 +645,23 @@
       "id": "bihar-phed-rural",
       "service": "water",
       "name": "Public Health Engineering Department, Bihar (Har Ghar Nal Ka Jal)",
-      "area": {"kind": "state_rural", "state": "Bihar", "names": [], "pin_prefixes": [], "pin_ranges": []},
+      "area": {
+        "kind": "state_rural",
+        "state": "Bihar",
+        "names": [],
+        "pin_prefixes": [],
+        "pin_ranges": []
+      },
       "channels": [
-        {"kind": "phone", "value": "18001231121", "label": "Toll-free"}
+        {
+          "kind": "phone",
+          "value": "18001231121",
+          "label": "Toll-free"
+        }
       ],
-      "sources": ["https://g.indiacustomercare.com/bihar-har-ghar-nal-ka-jal-complaint-guide"],
+      "sources": [
+        "https://g.indiacustomercare.com/bihar-har-ghar-nal-ka-jal-complaint-guide"
+      ],
       "source_kind": "secondary",
       "verified": false
     }

@@ -7,8 +7,8 @@ plain rules and no AI:
 - **which service** the problem is about (``detect_service``, keywords in the 11
   app languages);
 - **which office** handles it where the citizen lives (``find_local_office``),
-  from the PIN code first, then the places they named, then the state's rural
-  water helpline.
+  from the PIN code first (a city, then a statewide service), then the places
+  they named, then the state's own water service or its village water helpline.
 
 The offices and their phone numbers, WhatsApp numbers and websites come from
 ``legal/data/local_offices.json``. Every entry names its sources and stays
@@ -81,7 +81,9 @@ class Channel(_Strict):
 class Area(_Strict):
     """Where an office's responsibility lies."""
 
-    kind: Literal["city", "state_rural"]
+    #: ``city``: one city's office; ``state``: a statewide water service (for example
+    #: Kerala Water Authority); ``state_rural``: village piped water in one state.
+    kind: Literal["city", "state", "state_rural"]
     state: str
     names: tuple[str, ...]
     pin_prefixes: tuple[str, ...]
@@ -98,13 +100,16 @@ class Area(_Strict):
 
     @model_validator(mode="after")
     def _locatable(self) -> Area:
-        if self.kind == "city" and not (self.names and (self.pin_prefixes or self.pin_ranges)):
-            msg = "a city needs its names and its PIN codes"
+        if self.kind == "city" and not self.names:
+            msg = "a city needs its names"
+            raise ValueError(msg)
+        if self.kind == "state" and not (self.names or self.pin_prefixes or self.pin_ranges):
+            msg = "a statewide service needs its PIN codes or its towns"
             raise ValueError(msg)
         return self
 
     def covers_pin(self, pin: int) -> bool:
-        """True when the six-digit PIN code falls in this city."""
+        """True when the six-digit PIN code falls in this area."""
         text = str(pin)
         return any(text.startswith(prefix) for prefix in self.pin_prefixes) or any(
             low <= pin <= high for low, high in self.pin_ranges
@@ -164,21 +169,29 @@ def find_local_office(
     places: Iterable[str] = (),
     state: str | None = None,
 ) -> LocalMatch | None:
-    """The office for ``service``: by PIN code, then a named place, then the state's rural line."""
+    """The office for ``service``: by PIN code, then a named place, then the state.
+
+    Within each step a city beats a statewide service, and the state's village
+    water line is the last resort.
+    """
     offices = [office for office in load_local_offices() if office.service == service]
-    cities = [office for office in offices if office.area.kind == "city"]
+    located = [
+        *(office for office in offices if office.area.kind == "city"),
+        *(office for office in offices if office.area.kind == "state"),
+    ]
     pin = (pin_code or "").strip()
     if _PIN.match(pin):
-        for office in cities:
+        for office in located:
             if office.area.covers_pin(int(pin)):
                 return LocalMatch(office, "pin")
     named = "".join(_words(place) for place in places)
-    for office in cities:
+    for office in located:
         if any(_words(name) in named for name in office.area.names):
             return LocalMatch(office, "place")
     found = find_state(state)
     if found is not None:
-        for office in offices:
-            if office.area.kind == "state_rural" and office.area.state == found.name:
-                return LocalMatch(office, "state")
+        for kind in ("state", "state_rural"):
+            for office in offices:
+                if office.area.kind == kind and office.area.state == found.name:
+                    return LocalMatch(office, "state")
     return None

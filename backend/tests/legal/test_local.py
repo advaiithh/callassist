@@ -28,9 +28,18 @@ class TestDirectory:
             assert office.sources
             assert office.verified is False  # until the owner checks each number
 
-    def test_cities_with_conflicting_sources_are_left_out(self) -> None:
-        names = " ".join(name for office in load_local_offices() for name in office.area.names)
-        assert "Hyderabad" not in names
+    def test_cities_that_share_pin_codes_match_by_name_only(self) -> None:
+        # Pimpri-Chinchwad and Bidhannagar share Pune's and Kolkata's PIN codes.
+        offices = {office.id: office for office in load_local_offices()}
+        for office_id in ("pune-pmc-water", "kolkata-kmc-water"):
+            area = offices[office_id].area
+            assert area.names
+            assert not area.pin_prefixes
+            assert not area.pin_ranges
+
+    def test_every_kind_of_area_is_present(self) -> None:
+        kinds = {office.area.kind for office in load_local_offices()}
+        assert kinds == {"city", "state", "state_rural"}
 
 
 class TestDetectService:
@@ -66,6 +75,12 @@ class TestFindLocalOffice:
             ("560034", "bengaluru-bwssb"),
             ("600028", "chennai-cmwssb"),
             ("226010", "lucknow-municipal-corporation"),
+            ("500032", "hyderabad-hmwssb"),
+            ("380015", "ahmedabad-amc"),
+            ("395007", "surat-smc"),
+            ("440010", "nagpur-ocw"),
+            ("160017", "chandigarh-mc"),
+            ("800001", "patna-municipal-corporation"),
         ],
     )
     def test_pin_codes_pick_the_city(self, pin: str, office_id: str) -> None:
@@ -103,8 +118,44 @@ class TestFindLocalOffice:
     def test_malformed_pins_are_ignored(self, pin: str | None) -> None:
         assert find_local_office("water", pin_code=pin) is None
 
+    @pytest.mark.parametrize(
+        ("pin", "office_id"),
+        [
+            ("682016", "kerala-water-authority"),
+            ("695001", "kerala-water-authority"),
+            ("302001", "rajasthan-phed"),
+            ("452001", "madhya-pradesh-urban-water"),
+        ],
+    )
+    def test_statewide_services_by_pin(self, pin: str, office_id: str) -> None:
+        match = find_local_office("water", pin_code=pin)
+
+        assert match is not None
+        assert match.office.id == office_id
+        assert match.matched_by == "pin"
+
+    def test_lakshadweep_is_not_kerala(self) -> None:
+        # 6825xx is Lakshadweep, inside Kerala's postal range but not served by KWA.
+        assert find_local_office("water", pin_code="682555") is None
+
+    def test_pune_and_kolkata_by_name(self) -> None:
+        assert find_local_office("water", pin_code="411001") is None
+        pune = find_local_office("water", places=["Koregaon Park, Pune"])
+        assert pune is not None
+        assert pune.office.id == "pune-pmc-water"
+
+    def test_a_city_beats_its_state_and_a_state_beats_its_villages(self) -> None:
+        town = find_local_office("water", places=["Kozhikode"])
+        assert town is not None
+        assert town.office.id == "kerala-water-authority"
+        assert town.matched_by == "place"
+        statewide = find_local_office("water", state="Kerala")
+        assert statewide is not None
+        assert statewide.office.id == "kerala-water-authority"
+        assert statewide.matched_by == "state"
+
     def test_nothing_known(self) -> None:
-        assert find_local_office("water", places=["Kochi"], state="Kerala") is None
+        assert find_local_office("water", places=["Shillong"], state="Meghalaya") is None
 
 
 CITY: dict[str, Any] = {
@@ -133,9 +184,16 @@ class TestValidation:
         channel = Channel(kind="email", value="complaints@city.example", label="Complaints")
         assert channel.value.endswith(".example")
 
-    def test_a_city_needs_names_and_pins(self) -> None:
-        with pytest.raises(ValidationError, match="names and its PIN codes"):
-            Area.model_validate({**CITY, "pin_prefixes": []})
+    def test_a_city_needs_names_but_pins_are_optional(self) -> None:
+        assert Area.model_validate({**CITY, "pin_prefixes": []}).names == ("Kochi",)
+        with pytest.raises(ValidationError, match="a city needs its names"):
+            Area.model_validate({**CITY, "names": []})
+
+    def test_a_statewide_service_needs_pins_or_towns(self) -> None:
+        empty = {**CITY, "kind": "state", "names": [], "pin_prefixes": []}
+        with pytest.raises(ValidationError, match="PIN codes or its towns"):
+            Area.model_validate(empty)
+        assert Area.model_validate({**empty, "pin_prefixes": ["68"]}).covers_pin(682016)
 
     def test_states_use_canonical_names(self) -> None:
         with pytest.raises(ValidationError, match="canonical name"):
