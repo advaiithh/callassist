@@ -4,85 +4,64 @@
 
 **A voice-first assistant for Indian citizens.** Speak a problem in your own language and get a correctly structured public grievance or RTI application, addressed to the right authority, with every statutory deadline tracked. When the reply doesn't solve the problem, CallAssist drafts the next step up the ladder.
 
-> **Status: Phase 11 of 12 done.** The phone-first app covers the whole journey in 11 languages, from talking or typing a problem to a letter ready to file. After filing, it checks the government's reply (pasted or photographed) and says plainly whether it is a real fix, a transfer or a standard brush-off. The next step comes from the rules, not the AI. It then writes the next letter from the case's own dates: the CPGRAMS appeal, the RTI for the file notings, or the first and second appeals. A daily job emails reminders in the citizen's language 7, 3 and 1 days before each deadline and on the day, never twice. An optional privacy mode runs AI4Bharat's speech, translation and name-finding models on your own server ([localmodels/](localmodels/README.md)). The API and app are hardened: rate limits, size limits, a strict CSP, a log filter, automatic deletion of old conversations, and dependency and secret scans in CI ([docs/PRIVACY.md](docs/PRIVACY.md)). An evaluation harness measures speech, translation, extraction, routing, closure checks and latency on 300 text items in five languages ([eval/](eval/README.md)). See [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
->
-> ![A forwarded grievance becomes an appeal, then an RTI](docs/escalation-demo.gif)
+> **Status: all 12 phases are built, and version 1.0 is ready to deploy.** Going live needs the owner's Firebase, Render and API-key accounts. [docs/DEPLOY.md](docs/DEPLOY.md) walks through every step, and the live URL will be added here. The whole app also runs offline, with no keys, in `AI_MODE=fake`.
 
-## Why
+![A forwarded grievance becomes an appeal, then an RTI](docs/escalation-demo.gif)
 
-Filing is only the first step. The government's Samadhan Didi chatbot (launched 30 May 2026) lets citizens file CPGRAMS grievances by voice in 22 languages. But CPGRAMS excludes RTI matters, and nothing changes after filing. CallAssist covers the whole journey:
+## The problem
 
-1. **Draft** a CPGRAMS/state grievance, an RTI application (Section 6(1)), a first appeal (Section 19(1)) or a CIC/SIC second appeal (Section 19(3)), by voice.
-2. **Check** whether a closure reply really resolved the grievance, flagging transfers and generic replies.
-3. **Escalate**: grievance → CPGRAMS appeal → an RTI for the action taken on that grievance → first appeal → second appeal.
-4. **Track** every statutory deadline, with reminders.
+Indian citizens have strong legal tools: CPGRAMS grievances, the Right to Information Act and its appeals. Using them well is hard:
+- **The letter:** it must reach the right authority, in the right format.
+- **The deadlines:** 30 days for an RTI reply, 30 days to file a first appeal, 90 days to file a second.
+- **The reply:** officials often close a grievance with a transfer or a stock phrase, and the citizen has to recognise that as a brush-off.
+- **The language:** most of this happens in English, on desktop portals.
 
-## Principles
+## What CallAssist does
 
-- **Rs 0 to run.** Free tiers only: Gemini, Groq, Firebase Spark, Render and GitHub Actions.
-- **Law lives in tested code, not in prompts.** The AI only extracts facts and words items.
-- **Personal details never reach an AI provider.** No audio or images are ever stored.
-- **The citizen files on the official portal.** The app never automates government portals.
-- **Everything runs offline with `AI_MODE=fake`.** No keys are needed for tests, CI or a demo.
+1. **Draft by voice in 11 languages:**
+   - a CPGRAMS or state grievance;
+   - an RTI application (Section 6(1));
+   - a first appeal (Section 19(1));
+   - a CIC or SIC second appeal (Section 19(3)).
 
-## Quick start
+   It asks a few follow-up questions at most, then reads the letter back.
+2. **Check the reply.** Paste or photograph the government's answer, and CallAssist says plainly whether it is a real fix, a transfer, a refusal or a standard brush-off. For an RTI reply, it flags late answers, refusals without a valid section, and partial answers.
+3. **Escalate.** The next step comes from tested rules, not the AI: grievance → CPGRAMS appeal → an RTI for the file notings → first appeal → second appeal. CallAssist writes each letter from the case's own dates.
+4. **Track deadlines.** A daily job emails reminders in the citizen's language 7, 3 and 1 days before each deadline and on the day, never twice.
 
-**Prerequisites:** Python 3.12, Node.js 24, Git, GNU make, and Java 21 (only for the Firestore emulator used by `make test-backend` and `make test-rules`).
+**It is built to be trusted:**
+- **Privacy:** personal details are masked before any AI sees them, recordings and photos are never stored, and conversations expire after 30 days ([docs/PRIVACY.md](docs/PRIVACY.md)).
+- **Privacy mode:** an optional mode runs AI4Bharat's speech, translation and name-finding models on your own server ([localmodels/](localmodels/README.md)).
+- **On the phone:** the app installs as a PWA and is built for screen readers, with axe checks on every page.
 
-On Windows, install make with:
+## How it compares with Samadhan Didi
 
-```powershell
-winget install ezwinports.make
+The government's Samadhan Didi chatbot (launched 30 May 2026) lets citizens file CPGRAMS grievances by voice. It is a real step forward. CallAssist is built for everything around and after that filing.
+
+| | Samadhan Didi | CallAssist AI |
+|---|---|---|
+| CPGRAMS grievances by voice | ✅ files them directly, in 22 languages | ✅ drafts them in 11 languages; the citizen submits on the portal (no public filing API) |
+| RTI applications and appeals | ❌ CPGRAMS excludes RTI matters | ✅ Sections 6(1), 19(1) and 19(3), with fees, deadlines and the right commission |
+| After filing | ❌ nothing changes | ✅ reply check, the next letter, and deadline reminders |
+| How decisions are made | not published | rules in tested Python; the AI only extracts facts and words items; the [evaluation](#evaluation) is published |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    phone(["Citizen's phone<br/>React PWA · Firebase Hosting"]) -- "voice or text + ID token" --> api["Django REST API<br/>Render"]
+    api -- "masked text only" --> ai["Gemini, then Groq<br/>(or self-hosted AI4Bharat)"]
+    api --> legal["Legal engine<br/>routing · deadlines · templates<br/>(tested Python)"]
+    api <--> db[("Cloud Firestore")]
+    cron["GitHub Actions<br/>daily reminders"] --> api
+    phone -- "the citizen submits" --> portal["Official portals"]
 ```
 
-Then:
+- **The API:** a thin, stateless Django REST API.
+- **The AI:** providers sit behind interfaces, so each can be swapped (Gemini → Groq → self-hosted) or faked.
+- **The law:** the legal logic (deadlines, routing, fees, templates, escalation) is plain Python, kept at 100% test coverage.
 
-```bash
-git clone https://github.com/advaiithh/callassist.git
-cd callassist
-make setup     # backend venv, npm packages, Playwright Chromium, git hooks, .env from .env.example
-make dev       # Django on http://127.0.0.1:8000 and Vite on http://localhost:5173
-```
-
-Open http://localhost:5173. You should see **"Backend: ok"**.
-
-| Command | What it does |
-|---|---|
-| `make test` | Backend tests with coverage, frontend unit tests, Playwright end-to-end tests |
-| `make lint` | ruff, ruff format, mypy (strict), ESLint, Prettier, `tsc` |
-| `make format` | Auto-fix formatting in both apps |
-| `make check` | `lint`, then `test` (what CI runs) |
-| `make lighthouse` | Build, then Lighthouse CI (mobile): accessibility ≥ 0.95, performance ≥ 0.80 |
-| `make screens` | Refresh the page screenshots in `docs/screens/` from the Playwright journeys |
-| `make smoke` | Live AI smoke test (needs keys); `make smoke-health` checks a running API |
-| `make eval` | Evaluation report in `eval/reports/`: fake mode is a plumbing check, `EVAL_MODE=live` measures the real models |
-| `make lock` | Re-pin backend dependencies with pip-tools |
-| `make help` | List every target |
-
-> **Windows note:** if Smart App Control is on, it blocks the `.exe` launchers inside Python virtual environments. The Makefile therefore runs every tool as `python -m <tool>`; do the same when running tools by hand. Details are in [D-004](docs/DECISIONS.md#d-004--windows-smart-app-control).
-
-## Stack
-
-| Layer | Choice |
-|---|---|
-| Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, gunicorn on Render |
-| Frontend | React 18, Vite, TypeScript (strict), Tailwind CSS, TanStack Query, i18next; a PWA on Firebase Hosting |
-| Data | Cloud Firestore; no SQL database and no file storage |
-| AI | Gemini API (speech, LLM, vision, TTS, embeddings), Groq as fallback, optional self-hosted AI4Bharat models |
-| Quality | pytest, Vitest, Playwright + axe-core, ruff, mypy, ESLint, Prettier, pre-commit, GitHub Actions |
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system diagram and request flow.
-
-## Repository layout
-
-```
-backend/        Django API: core (settings, health), and one package per domain:
-                accounts, cases, conversation, legal, ai, notifications, evaluation
-frontend/       React PWA: src/{pages,lib,i18n,styles}, tests/{unit,e2e}
-localmodels/    optional self-hosted speech/translation service (Phase 9)
-eval/           evaluation datasets, recording checklist and reports (Phase 11)
-docs/           plan, decisions, progress, architecture, privacy
-```
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full diagrams and the request flow.
 
 ## Evaluation
 
@@ -108,9 +87,76 @@ Full report: [eval/reports/2026-12-10-fake.md](eval/reports/2026-12-10-fake.md).
 
 ## Honest limits
 
-- **No filing APIs.** CPGRAMS and RTI Online have no public filing API, so the citizen pastes the prepared text and submits it personally, signing and paying any fee themselves.
-- **No live status feed.** The citizen enters the registration number and status updates; the deadline engine does the rest.
+- **No filing APIs: the citizen submits on the official portal.** CPGRAMS and RTI Online have no public filing API. The citizen pastes the prepared text, submits it personally, and signs and pays any fee themselves.
 - **A drafting aid, not legal advice.** Always check the authority and the dates before filing.
+- **No live status feed.** The citizen enters the registration number and status updates; the deadline engine does the rest.
+- **Free tiers have edges:**
+  - the API sleeps when idle and takes about a minute to wake;
+  - on the Gemini free tier, Google may use what is sent to improve its products. That is why personal details are masked first ([docs/PRIVACY.md](docs/PRIVACY.md)).
+- **Data still to be reviewed:**
+  - native speakers should review the translations of the interface and of the evaluation data;
+  - the live accuracy numbers wait for real keys.
+
+## Quick start
+
+**Prerequisites:** Python 3.12, Node.js 24, Git, GNU make, and Java 21 (only for the Firestore emulator used by `make test-backend` and `make test-rules`).
+
+On Windows, install make with:
+
+```powershell
+winget install ezwinports.make
+```
+
+Then:
+
+```bash
+git clone https://github.com/advaiithh/callassist.git
+cd callassist
+make setup     # backend venv, npm packages, Playwright Chromium, git hooks, .env from .env.example
+make dev       # Django on http://127.0.0.1:8000 and Vite on http://localhost:5173
+```
+
+Open http://localhost:5173. The demo needs no accounts and no keys.
+
+| Command | What it does |
+|---|---|
+| `make test` | Backend tests with coverage, frontend unit tests, Playwright end-to-end tests |
+| `make lint` | ruff, ruff format, mypy (strict), ESLint, Prettier, `tsc` |
+| `make format` | Auto-fix formatting in both apps |
+| `make check` | `lint`, then `test` (what CI runs) |
+| `make lighthouse` | Build, then Lighthouse CI (mobile): accessibility ≥ 0.95, performance ≥ 0.80 |
+| `make screens` | Refresh the page screenshots in `docs/screens/` from the Playwright journeys |
+| `make smoke` | Live AI smoke test (needs keys); `make smoke-health` checks a running API |
+| `make eval` | Evaluation report in `eval/reports/`: fake mode is a plumbing check, `EVAL_MODE=live` measures the real models |
+| `make deploy` | Build the web app and deploy it, with the Firestore rules, to Firebase ([docs/DEPLOY.md](docs/DEPLOY.md)) |
+| `make smoke-prod` | Smoke-test the deployment: health, headers, CORS, sign-in, the app, one live extraction |
+| `make lock` | Re-pin backend dependencies with pip-tools |
+| `make help` | List every target |
+
+> **Windows note:** if Smart App Control is on, it blocks the `.exe` launchers inside Python virtual environments. The Makefile therefore runs every tool as `python -m <tool>`; do the same when running tools by hand. Details are in [D-004](docs/DECISIONS.md#d-004--windows-smart-app-control).
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, gunicorn on Render |
+| Frontend | React 18, Vite, TypeScript (strict), Tailwind CSS, TanStack Query, i18next; a PWA on Firebase Hosting |
+| Data | Cloud Firestore; no SQL database and no file storage |
+| AI | Gemini API (speech, LLM, vision, TTS, embeddings), Groq as fallback, optional self-hosted AI4Bharat models |
+| Quality | pytest, Vitest, Playwright + axe-core, ruff, mypy, ESLint, Prettier, pre-commit, GitHub Actions (with pip-audit, npm audit and gitleaks) |
+
+## Repository layout
+
+```
+backend/        Django API: core (settings, health), and one package per domain:
+                accounts, cases, conversation, legal, ai, notifications, evaluation
+frontend/       React PWA: src/{pages,lib,i18n,styles}, tests/{unit,e2e}
+firebase/       Firestore rules and their tests
+localmodels/    optional self-hosted speech, translation and name-finding service
+eval/           evaluation datasets, recording checklist and reports
+docs/           plan, decisions, progress, architecture, privacy, deployment
+render.yaml     the API's Render Blueprint; firebase.json holds the Hosting config
+```
 
 ## Documentation
 
@@ -118,4 +164,11 @@ Full report: [eval/reports/2026-12-10-fake.md](eval/reports/2026-12-10-fake.md).
 - [docs/PLAN.md](docs/PLAN.md): phases in plain words
 - [docs/DECISIONS.md](docs/DECISIONS.md): defaults and deviations, with reasons
 - [docs/PROGRESS.md](docs/PROGRESS.md): what each phase delivered, test counts and coverage
-- [docs/PRIVACY.md](docs/PRIVACY.md): privacy principles
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system diagrams and request flows
+- [docs/PRIVACY.md](docs/PRIVACY.md): what is processed, where, why and for how long
+- [docs/DEPLOY.md](docs/DEPLOY.md): going live on free tiers
+- [eval/README.md](eval/README.md): the evaluation harness
+
+## License
+
+No license has been chosen yet. Until the owner adds one, the code is all rights reserved, even though the repository is public.

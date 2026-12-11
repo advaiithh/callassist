@@ -434,3 +434,49 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
    - put the `GEMINI_*` keys (and optionally `GROQ_*`) in `.env`, then run `make eval EVAL_MODE=live`;
    - on a free tier, sample first with `EVAL_ARGS="--limit 10 --pause 4"`;
    - commit the dated report, and copy its headline table into the README.
+
+## Phase 12: deployment and launch · 2026-12-11
+
+### Built
+- **`render.yaml`:** the API as a Render Blueprint on the free plan (D-100):
+  - `gunicorn core.wsgi`, health check `/api/health/`;
+  - deploys only after CI passes;
+  - every secret is typed into the dashboard; nothing secret is in git.
+- **Production settings:**
+  - Render's hostname joins `ALLOWED_HOSTS` automatically, and a wildcard host stops the deploy (D-100);
+  - HTTPS-only cookies (D-101);
+  - with Phase 10's HSTS, HTTPS redirects and the refusal of demo modes.
+- **Firebase Hosting:** `firebase.json` (SPA rewrites, cache headers, CSP, from Phase 10) and `.firebaserc`.
+- **`make deploy`:** builds the PWA and deploys it with the Firestore rules (D-103). **`make smoke-prod`** runs `scripts/smoke_prod.py`, the post-deploy smoke test, which includes one live extraction as a throwaway anonymous user (D-102).
+- **`docs/DEPLOY.md`:** step-by-step: Firebase, Render, build settings, deploy, reminders, checks, rollback.
+- **The final README:**
+  - the problem, the demo GIF and what the app does;
+  - how it compares with Samadhan Didi, and the architecture diagram;
+  - evaluation results (labelled fake mode), honest limits and setup.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| `make lint` | ✅ |
+| Backend tests | ✅ 1010 passed (plus the emulator tests), coverage 97.7%, adding:<br>• **15 smoke-test tests:** the fake flow and live extraction against the real API in-process; production expectations failing on a demo server; anonymous sign-up and clean-up; HTTPS-only checks with canned replies;<br>• **3 production-settings tests:** Render hostname, wildcard host, secure cookies |
+| `make deploy`, `make smoke-prod` | refuse to run without `FIREBASE_PROJECT` / `SMOKE_API`; the dry run builds the expected commands |
+
+### Final deliverables (BUILD_PROMPT section 10)
+| Deliverable | Status |
+|---|---|
+| Deployed frontend and backend URLs | ⏳ the owner deploys with `docs/DEPLOY.md` |
+| Green CI badge; tags `phase-0-done` … `phase-12-done`, `v1.0.0` | ✅ CI and phase tags; `v1.0.0` after the live checks (D-104) |
+| `docs/PROGRESS.md`, `DECISIONS.md`, `PRIVACY.md`, `ARCHITECTURE.md` | ✅ |
+| Evaluation report with WER per language, extraction F1, routing top-3, latency | ✅ harness and a fake-mode report; ⏳ live numbers need keys and the recorded clips |
+| Demo GIF: voice → RTI draft → closure check → appeal → deadline reminder | ✅ `docs/escalation-demo.gif` (the escalation journey, from the Playwright run) |
+| README comparing CallAssist with Samadhan Didi, with honest limits | ✅ |
+
+### Manual checks for the owner (Phase 12)
+1. **Deploy:** follow `docs/DEPLOY.md` steps 1 to 5: Firebase project, Render Blueprint, build settings, `make deploy`, and the reminder secrets.
+2. **Check:** run `make smoke-prod` (then with `SMOKE_ARGS=--live`), test on a phone, and run the Reminders workflow once.
+3. **Release:** tag `v1.0.0`, and add the live URL to the README.
+4. **Earlier owner items still open:**
+   - native-speaker review of the locales, emails and evaluation data;
+   - the 100 evaluation clips and a live `make eval`;
+   - the PRIVACY.md Owner items;
+   - a license.

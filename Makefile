@@ -17,6 +17,11 @@ COPY_IF_MISSING = [ -f $(2) ] || cp $(1) $(2)
 endif
 
 SMOKE_URL ?= http://127.0.0.1:8000
+# Phase 12: the deployed API and web app, and the Firebase project to deploy to.
+SMOKE_API ?=
+SMOKE_APP ?=
+SMOKE_ARGS ?=
+FIREBASE_PROJECT ?=
 
 # firebase-tools from the firebase/ package, run through node so the same line
 # works in cmd and sh. The Firestore emulator needs Java 11+.
@@ -28,7 +33,7 @@ PYTEST_COV := -m pytest --cov --cov-report=term-missing:skip-covered --cov-repor
 .PHONY: help setup setup-backend setup-frontend setup-firebase setup-browsers setup-localmodels hooks \
         dev dev-backend dev-frontend \
         test test-backend test-backend-fast test-rules test-frontend test-e2e \
-        lint lint-backend lint-frontend lint-firebase lint-localmodels audit format check lock smoke smoke-health samples conversation-samples eval deploy
+        lint lint-backend lint-frontend lint-firebase lint-localmodels audit format check lock smoke smoke-health smoke-prod samples conversation-samples eval deploy
 
 # $(info) prints without a shell, so the layout is identical on every OS.
 empty :=
@@ -56,7 +61,8 @@ help:
 	$(info $(empty)  conversation-samples  run 5 sample conversations end to end (live mode: docs/samples/live/))
 	$(info $(empty)  eval               evaluation report in eval/reports/; EVAL_MODE=live for real models,)
 	$(info $(empty)                     EVAL_ARGS="--languages hi,ta --limit 10 --pause 4" to sample)
-	$(info $(empty)  deploy             deployment (Phase 12))
+	$(info $(empty)  deploy             build the web app, deploy it and the Firestore rules (FIREBASE_PROJECT=...))
+	$(info $(empty)  smoke-prod         smoke-test the deployment (SMOKE_API=... SMOKE_APP=...; SMOKE_ARGS=--live))
 	@exit 0
 
 # --------------------------------------------------------------------- setup
@@ -191,6 +197,17 @@ EVAL_ARGS ?=
 eval:
 	cd backend && $(VENV_PY) -m evaluation --mode $(EVAL_MODE) $(EVAL_ARGS)
 
+# Phase 12. The API deploys itself on Render (render.yaml) once CI passes on main;
+# this target ships the web app and the Firestore rules to Firebase (docs/DEPLOY.md).
 deploy:
-	@echo make deploy: deployment arrives in Phase 12.
-	@exit 1
+ifeq ($(strip $(FIREBASE_PROJECT)),)
+	$(error Set FIREBASE_PROJECT=<your Firebase project ID>; see docs/DEPLOY.md)
+endif
+	cd frontend && npm run build
+	cd frontend && $(FIREBASE) deploy --only hosting,firestore:rules,firestore:indexes --project $(FIREBASE_PROJECT)
+
+smoke-prod:
+ifeq ($(strip $(SMOKE_API)),)
+	$(error Set SMOKE_API=<the API URL> and SMOKE_APP=<the web app URL>; see docs/DEPLOY.md)
+endif
+	cd backend && $(VENV_PY) -m scripts.smoke_prod --api $(SMOKE_API) $(if $(SMOKE_APP),--app $(SMOKE_APP)) $(SMOKE_ARGS)

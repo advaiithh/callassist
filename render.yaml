@@ -1,0 +1,76 @@
+# Render Blueprint for the CallAssist API on the free plan. Step by step: docs/DEPLOY.md.
+#
+# Dashboard: New > Blueprint > this repository. Values marked `sync: false` are asked
+# for once in the dashboard and never stored in git. The web app is not here: it is
+# served by Firebase Hosting (`make deploy`).
+services:
+  - type: web
+    name: callassist-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    # One process with several threads: AI calls mostly wait on the network, and the
+    # rate-limit counters live in this process's memory (docs/DECISIONS.md, D-088).
+    startCommand: gunicorn core.wsgi --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /api/health/
+    # Deploy a commit to main only after its CI checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # ---- Django
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: LOG_LEVEL
+        value: INFO
+      # Render's proxy is the one hop in front of Django (client IPs for rate limits).
+      - key: NUM_PROXIES
+        value: "1"
+      # The web app's origins, e.g. https://<project>.web.app,https://<project>.firebaseapp.com
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Link in reminder emails, e.g. https://<project>.web.app
+      - key: APP_URL
+        sync: false
+      # ---- Sign-in and storage (the demo-only modes are refused when DEBUG is off)
+      - key: AUTH_MODE
+        value: firebase
+      - key: DATA_BACKEND
+        value: firestore
+      - key: USE_FIRESTORE_EMULATOR
+        value: "0"
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      # The service account key's full JSON, pasted as one value.
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      # ---- AI (model IDs come from Google AI Studio and Groq, never from code)
+      - key: AI_MODE
+        value: live
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_TTS_MODEL
+        sync: false
+      - key: GEMINI_EMBED_MODEL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # ---- Reminders: copy the generated value into the CRON_SECRET GitHub secret.
+      - key: CRON_SECRET
+        generateValue: true
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

@@ -509,3 +509,37 @@ The speech tests showed a gap: Python's `wave` module raises a bare `RuntimeErro
 
 ### D-099 · Evaluation dependencies follow the two-week rule
 `sacrebleu` and `jiwer` pull in `regex`, `lxml` and `rapidfuzz`, and the newest release of each was only 2 to 11 days old. `requirements-dev.in` pins each to its newest release that is at least two weeks old: `regex` 2026.11.24, `lxml` 6.1.3 and `rapidfuzz` 3.14.6. pip-audit finds no known vulnerabilities in them. They are only needed by the evaluation harness, so they stay out of the production requirements.
+
+### D-100 · Render: one process, Singapore, deployed only after CI passes
+`render.yaml` describes the API on Render's free plan.
+- **Region:** Singapore, the closest free region to India.
+- **gunicorn:** one worker with eight threads. AI calls mostly wait on the network, and the rate-limit counters live in process memory (D-088), so one process keeps them exact. The 120 s timeout covers a draft's chain of AI calls.
+- **Deploys:** `autoDeployTrigger: checksPass`, so a commit to `main` deploys only after CI passes.
+- **Settings:** `PYTHON_VERSION` is pinned to the version tested locally. Secrets are `sync: false`, typed once into the dashboard. Render generates `DJANGO_SECRET_KEY` and `CRON_SECRET`.
+- **Hosts:** `ALLOWED_HOSTS` keeps its `localhost` defaults and gains Render's `RENDER_EXTERNAL_HOSTNAME` automatically, so health checks and the public URL both work without hand-typed hosts. A `*` wildcard stops the deploy when `DEBUG` is off.
+
+### D-101 · HTTPS-only cookies, although the API sets none
+The API authenticates with bearer tokens and sets no cookies. `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE` are still on in production, so any cookie added later can never travel over plain HTTP.
+
+### D-102 · The production smoke test checks the guard rails, not just the health page
+`scripts/smoke_prod.py` (`make smoke-prod`) checks:
+- **Health:** the API is up, in live mode.
+- **Headers:** `no-store`, `nosniff`, `default-src 'none'` and HSTS.
+- **CORS:** the app's origin is allowed and a foreign one is refused.
+- **Sign-in:** a missing token is refused, and so is the demo-only `test:` token. That proves `AUTH_MODE=fake` never reached production.
+- **The web app:** it serves its CSP and manifest.
+
+**The live check** (`--live`) signs up a throwaway anonymous Firebase user with the public web key, makes one real extraction, then deletes that user's data and the account. No personal test account or password is needed. `--fake-flow` runs the whole journey (consent, analyze, draft, case, delete) against a demo server instead. The tests run both against the real API in-process.
+
+### D-103 · `make deploy` ships the web app and rules; the API deploys itself
+- **The API:** Render redeploys it from `main` once CI passes (D-100).
+- **`make deploy`:** builds the PWA with the owner's `frontend/.env.production.local` and runs `firebase deploy` for Hosting, the Firestore rules and the indexes. `FIREBASE_PROJECT` is required, so a deploy can never go to the wrong project by accident.
+- **`.firebaserc`:** holds an obvious placeholder (`your-firebase-project-id`) rather than a guessed project ID.
+
+### D-104 · `v1.0.0` waits for the live checks
+Phase 12's definition of done includes three live checks:
+- the public URL works on a phone;
+- the production smoke test passes;
+- the reminder workflow reaches production.
+
+All three need the owner's accounts and keys. The code is complete and tagged `phase-12-done`. `v1.0.0` is tagged only after those checks pass ([docs/DEPLOY.md](DEPLOY.md), step 6), so the tag never claims more than was verified.

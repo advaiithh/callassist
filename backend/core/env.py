@@ -108,6 +108,13 @@ def resolve_secret_key(raw: str, *, debug: bool) -> str:
     raise ImproperlyConfigured(msg)
 
 
+def check_allowed_hosts(hosts: Sequence[str], *, debug: bool) -> None:
+    """Refuse the ``*`` wildcard outside development: the API would answer for any domain."""
+    if not debug and "*" in hosts:
+        msg = "ALLOWED_HOSTS must name the API's hosts in production, not '*'."
+        raise ImproperlyConfigured(msg)
+
+
 def check_cors_origins(origins: Sequence[str], *, debug: bool) -> None:
     """Refuse a wildcard or plain-HTTP origin outside development."""
     if debug:

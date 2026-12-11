@@ -19,7 +19,7 @@ from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from rest_framework.test import APIClient
 
-from core.env import check_cors_origins
+from core.env import check_allowed_hosts, check_cors_origins
 from core.logfilter import RedactPersonalData
 
 REPO = Path(__file__).resolve().parents[3]
@@ -155,7 +155,7 @@ class TestCors:
 PRODUCTION_ENV = {
     "DJANGO_DEBUG": "0",
     "DJANGO_SECRET_KEY": "x" * 50,
-    "DJANGO_ALLOWED_HOSTS": "api.example",
+    "ALLOWED_HOSTS": "api.example",
     "AI_MODE": "live",
     "AUTH_MODE": "firebase",
     "DATA_BACKEND": "firestore",
@@ -169,7 +169,8 @@ def production_settings(**extra: str) -> subprocess.CompletedProcess[str]:
         "import json, django; from django.conf import settings as s; django.setup(); "
         "print(json.dumps({k: getattr(s, k, None) for k in ("
         "'SECURE_HSTS_SECONDS', 'SECURE_SSL_REDIRECT', 'SECURE_HSTS_PRELOAD', "
-        "'SECURE_REDIRECT_EXEMPT', 'SECURE_PROXY_SSL_HEADER')}))"
+        "'SECURE_REDIRECT_EXEMPT', 'SECURE_PROXY_SSL_HEADER', 'SESSION_COOKIE_SECURE', "
+        "'CSRF_COOKIE_SECURE', 'ALLOWED_HOSTS')}))"
     )
     env = {**os.environ, **PRODUCTION_ENV, **extra}
     return subprocess.run(  # noqa: S603 - fixed interpreter and script
@@ -189,6 +190,27 @@ class TestProductionHttps:
         assert values["SECURE_HSTS_PRELOAD"] is True
         assert values["SECURE_REDIRECT_EXEMPT"] == ["^api/health/$"]
         assert values["SECURE_PROXY_SSL_HEADER"] == ["HTTP_X_FORWARDED_PROTO", "https"]
+        assert values["SESSION_COOKIE_SECURE"] is True
+        assert values["CSRF_COOKIE_SECURE"] is True
+        assert values["ALLOWED_HOSTS"] == ["api.example"]
+
+    def test_render_hostname_is_allowed_automatically(self) -> None:
+        result = production_settings(RENDER_EXTERNAL_HOSTNAME="callassist-api.onrender.com")
+
+        assert result.returncode == 0, result.stderr
+        values = json.loads(result.stdout.strip().splitlines()[-1])
+        assert values["ALLOWED_HOSTS"] == ["api.example", "callassist-api.onrender.com"]
+
+    def test_a_wildcard_host_stops_the_deploy(self) -> None:
+        result = production_settings(ALLOWED_HOSTS="*")
+
+        assert result.returncode != 0
+        assert "ALLOWED_HOSTS must name the API's hosts" in result.stderr
+
+    def test_development_may_use_a_wildcard_host(self) -> None:
+        check_allowed_hosts(["*"], debug=True)
+        with pytest.raises(ImproperlyConfigured, match="not '\\*'"):
+            check_allowed_hosts(["api.example", "*"], debug=False)
 
     def test_a_plain_http_cors_origin_stops_the_deploy(self) -> None:
         result = production_settings(CORS_ALLOWED_ORIGINS="http://callassist.web.app")

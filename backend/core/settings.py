@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from core.env import (
+    check_allowed_hosts,
     check_cors_origins,
     ensure_safe_for_production,
     env_bool,
@@ -34,6 +35,11 @@ load_dotenv(REPO_ROOT / ".env", override=False)
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = resolve_secret_key(env_str("DJANGO_SECRET_KEY"), debug=DEBUG)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# Render sets RENDER_EXTERNAL_HOSTNAME (e.g. callassist-api.onrender.com) on every web service.
+_RENDER_HOST = env_str("RENDER_EXTERNAL_HOSTNAME")
+if _RENDER_HOST and _RENDER_HOST not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_RENDER_HOST)
+check_allowed_hosts(ALLOWED_HOSTS, debug=DEBUG)
 
 # Domain packages (accounts, cases, legal, ai, ...) are plain Python packages:
 # they have no Django models or migrations, so they are not registered here.
@@ -188,6 +194,9 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31_536_000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    # The API authenticates with bearer tokens, but any cookie Django sets stays HTTPS-only.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # --------------------------------------------------------------------------- logging
 LOGGING = {

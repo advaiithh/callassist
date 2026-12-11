@@ -130,3 +130,4 @@ The docstring in each package's `__init__.py` names its phase; [PROGRESS.md](PRO
 | `backend/notifications` | 8 |
 | `localmodels/` | 9 |
 | `backend/evaluation`, `eval/` | 11 |
+| `render.yaml`, `firebase.json`, `.firebaserc`, `backend/scripts/smoke_prod.py`, `docs/DEPLOY.md` | 12 |
