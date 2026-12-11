@@ -599,3 +599,15 @@ The directory grew on 2026-12-11. It now covers:
   - Kerala's range skips Lakshadweep (6825xx);
   - Mumbai stops before Thane.
 - **A new area type, `state`,** for statewide water services. The order is: a city by PIN code, then a statewide service by PIN code, then a city by name, then a statewide service by name, then the state, and finally the state's village water line.
+
+### D-109 · "Use my current location": the phone, then OpenStreetMap, never CallAssist's server
+The owner wants the app to find where the citizen is without typing. Both the problem screen and the details form now have a **📍 Use my current location** button.
+- **How it works:** the phone gives its position only after the citizen taps the button and allows it. The phone then asks OpenStreetMap's Nominatim for the address there. The problem screen adds "My location: Panamaram, Wayanad, Kerala" to the citizen's words, and the details form fills in the address and PIN code. The server then finds the office from the PIN code or town as before.
+- **Privacy by design:**
+  - the coordinates are rounded to about 11 metres;
+  - they go straight from the phone to Nominatim, never to CallAssist's server, and are not stored;
+  - the button explains this before it is used, which works as a just-in-time notice;
+  - `docs/PRIVACY.md` lists OpenStreetMap as a processor;
+  - the web app's CSP allows `https://nominatim.openstreetmap.org` in `connect-src`.
+- **Nominatim's usage policy:** one lookup per tap is light use. The browser sends the app's origin as the Referer, and the app shows "© OpenStreetMap contributors" next to the result.
+- **The bug fixed alongside:** the statewide office type added in D-108 was missing from the app's response schema. So for a Kerala PIN code the app rejected a correct letter and said "We could not make your letter". The schema now accepts all three area types, with a test for each.

@@ -204,6 +204,16 @@
     "share": "Share the complaint",
     "done": "I've sent it"
   },
+  "location": {
+    "use": "Use my current location",
+    "finding": "Finding your location…",
+    "notice": "Your phone shares its location only when you tap this. It goes to OpenStreetMap to look up your address, and CallAssist does not store it.",
+    "found": "Found: {{place}}. Check the address and add your house name or number.",
+    "attribution": "Address data © OpenStreetMap contributors.",
+    "denied": "Location permission was not given. Allow it in your browser settings, or type the place instead.",
+    "failed": "We could not find your location. Please type the place instead.",
+    "problemLine": "My location: {{place}}"
+  },
   "cases": {
     "heading": "My cases",
     "addSample": "Add a sample case",

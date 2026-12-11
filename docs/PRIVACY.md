@@ -24,6 +24,7 @@
 | **A government reply you paste or photograph** | Photo: Google Gemini (only to copy its text); the text is masked, then Gemini or Groq | Check whether it really solves the problem | **Never stored**; only the verdict is noted on the case |
 | **Consent records** (notice version, language, time) | Firestore (`users/{uid}/consents`) | Proof of consent | Until you delete your data |
 | **AI usage counts** (calls per day) | Firestore (`users/{uid}/usage`) | Free-tier fair-use limit | Until you delete your data |
+| **Your phone's location** (only if you tap **Use my current location**) | **Your phone sends it straight to OpenStreetMap** (Nominatim), rounded to about 11 metres, to look up the address. CallAssist's server never receives the coordinates | Fill in your address and PIN code, so the right local office is found | **Not stored by CallAssist**. The address it fills in is kept like any typed detail. OpenStreetMap's own policy applies |
 | **A complaint you send by WhatsApp, SMS, email or a call** (local offices) | **Your phone sends it**, through the service you pick, to the office's listed number or address. The server only looks up the office from your PIN code or town, without any AI | Reach the office that runs the service | Per that service's own terms; CallAssist never sends it for you |
 | **Reminder emails** (case title, deadline, date) | The operator's email provider, to the address you typed | Deadline reminders | Per the provider's retention |
 | **On your phone** | The browser only: the journey in `sessionStorage`, offline recordings in IndexedDB | Survive a reload; send recordings when back online | Until the tab closes, you sign out, or the recording is sent |
@@ -51,6 +52,7 @@
 | **Google** (Gemini API) | Fallback for speech and text; reading photos; the server voice. The **free tier** caveat applies (below) |
 | **Bhashini** (Government of India; optional) | Speech, translation and voice for Indian languages, only when the operator switches it on. Its free APIs are for proofs of concept (D-106) |
 | **The citizen's phone** | Reads text aloud with its own built-in voice when it has one for the language: nothing leaves the phone |
+| **OpenStreetMap Foundation** (Nominatim) | Turns the phone's position into an address, only when the citizen taps the location button. The button itself says where the position goes |
 | **Google** (Firebase Authentication, Cloud Firestore, Firebase Hosting) | Sign-in, storage, serving the app |
 | **Render** | Hosting the API |
 | **Email provider** (for example Brevo or Gmail SMTP; **Owner** to name) | Sending reminder emails |

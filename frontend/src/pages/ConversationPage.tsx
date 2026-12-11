@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ListenButton, StepHeader } from '../components/FlowParts';
+import { LocationButton } from '../components/LocationButton';
 import { LevelMeter, MicButton } from '../components/MicButton';
 import { ApiError } from '../lib/api';
 import { analyze, type AnalyzeResponse } from '../lib/conversation';
@@ -345,6 +346,19 @@ export function ConversationPage(): JSX.Element {
               {t('talk.send')}
             </button>
           </form>
+
+          <LocationButton
+            onFound={(found) => {
+              flow.setLocation(found);
+              const line = t('location.problemLine', { place: found.place || found.address });
+              setTyped((current) =>
+                current.trim()
+                  ? `${current.trim()}
+${line}`
+                  : line,
+              );
+            }}
+          />
 
           <label className="flex min-h-12 items-center gap-3">
             <input

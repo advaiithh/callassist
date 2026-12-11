@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type { AnalyzeResponse, DraftResponse } from './conversation';
 import { flowReducer, loadFlow, saveFlow, type FlowState, type Turn } from './flowState';
+import type { DetectedAddress } from './location';
 
 function defaultStorage(): Storage | null {
   try {
@@ -34,6 +35,7 @@ export interface Flow {
   setPersonalRef: (id: string) => void;
   setDrafts: (drafts: DraftResponse) => void;
   markSaved: (ids: string[]) => void;
+  setLocation: (location: DetectedAddress) => void;
   restart: () => void;
   reset: () => void;
 }
@@ -87,6 +89,9 @@ export function FlowProvider({ children, storage, initial }: FlowProviderProps):
       },
       markSaved: (ids) => {
         dispatch({ type: 'markSaved', ids });
+      },
+      setLocation: (location) => {
+        dispatch({ type: 'setLocation', location });
       },
       restart: () => {
         dispatch({ type: 'restart' });

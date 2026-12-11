@@ -515,3 +515,11 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
 - **What was added:** 8 more cities (Hyderabad, Kolkata, Pune, Ahmedabad, Surat, Nagpur, Chandigarh, Patna) and statewide water services for Kerala, Rajasthan and Madhya Pradesh, for 18 entries in all (D-108).
 - **Trust:** every entry is sourced and unverified until the owner checks it.
 - **Tests:** they cover every new PIN range, the statewide matching, the cities matched by name only, and the Lakshadweep exclusion. The legal package stays at 100% coverage.
+
+### Location and a Kerala fix · 2026-12-11
+- **Bug fixed:** with a Kerala PIN code (a statewide office), the app showed "We could not make your letter", because its schema did not know the new area type. Fixed, with a test for each area type.
+- **New:** a **📍 Use my current location** button on the problem screen and the details form (D-109):
+  - the phone's position goes to OpenStreetMap only, and comes back as an address and PIN code;
+  - the problem screen adds the place to the citizen's words;
+  - the details form fills itself in, including from a place found earlier in the journey.
+- **Checks:** 207 frontend unit tests pass (17 new for location). In the browser, "No water since morning" plus "Panamaram, Wayanad, Kerala" and a Kerala PIN code gives a letter to Kerala Water Authority, with Call 1916, email and the website.

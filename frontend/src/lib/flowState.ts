@@ -26,6 +26,13 @@ const turnSchema = z.object({
 });
 export type Turn = z.infer<typeof turnSchema>;
 
+/** Where the citizen is, from "Use my current location" (the phone, then OpenStreetMap). */
+const locationSchema = z.object({
+  address: z.string(),
+  pinCode: z.string().nullable(),
+  place: z.string(),
+});
+
 const flowStateSchema = z.object({
   language: z.string().nullable(),
   noticeVersion: z.string().nullable(),
@@ -34,6 +41,7 @@ const flowStateSchema = z.object({
   personalRef: z.string().nullable(),
   drafts: draftResponseSchema.nullable(),
   savedCaseIds: z.array(z.string()),
+  location: locationSchema.nullish(),
 });
 export type FlowState = z.infer<typeof flowStateSchema>;
 
@@ -45,6 +53,7 @@ export const emptyFlow: FlowState = {
   personalRef: null,
   drafts: null,
   savedCaseIds: [],
+  location: null,
 };
 
 export type FlowAction =
@@ -55,6 +64,7 @@ export type FlowAction =
   | { type: 'setPersonalRef'; id: string }
   | { type: 'setDrafts'; drafts: DraftResponse }
   | { type: 'markSaved'; ids: string[] }
+  | { type: 'setLocation'; location: z.infer<typeof locationSchema> }
   | { type: 'restart' }
   | { type: 'reset' };
 
@@ -71,7 +81,12 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       // A new language starts a new conversation; consent is asked again in it.
       return action.language === state.language
         ? state
-        : { ...emptyFlow, personalRef: state.personalRef, language: action.language };
+        : {
+            ...emptyFlow,
+            personalRef: state.personalRef,
+            location: state.location ?? null,
+            language: action.language,
+          };
     case 'acceptNotice':
       return { ...state, noticeVersion: action.version };
     case 'addTurn':
@@ -84,6 +99,8 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return { ...state, drafts: action.drafts, savedCaseIds: [] };
     case 'markSaved':
       return { ...state, savedCaseIds: action.ids };
+    case 'setLocation':
+      return { ...state, location: action.location };
     case 'restart':
       return { ...state, ...conversationCleared };
     case 'reset':

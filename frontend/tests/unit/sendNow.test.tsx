@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SendNow } from '../../src/components/SendNow';
 import { channelHref } from '../../src/lib/sendLinks';
-import type { LocalComplaint } from '../../src/lib/conversation';
+import { draftResponseSchema, type LocalComplaint } from '../../src/lib/conversation';
 import { drafts, flowAt } from './flowFixtures';
 import {
   jsonResponse,
@@ -43,6 +43,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   setShare(undefined);
+});
+
+describe('the draft response', () => {
+  it.each(['city', 'state', 'state_rural'] as const)('accepts a %s office', (kind) => {
+    const response = drafts({
+      local: { service: 'water', office: { ...OFFICE, area: { kind, state: 'Kerala' } } },
+    });
+
+    expect(draftResponseSchema.parse(response).local?.office?.area.kind).toBe(kind);
+  });
 });
 
 describe('channelHref', () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { StepHeader } from '../components/FlowParts';
+import { LocationButton } from '../components/LocationButton';
 import {
   getPersonal,
   savePersonal,
@@ -13,6 +14,9 @@ import {
 import { ApiError } from '../lib/api';
 import { requestDrafts } from '../lib/conversation';
 import { useFlow } from '../lib/flow';
+import type { FlowState } from '../lib/flowState';
+
+type FlowLocation = FlowState['location'];
 
 /** Same rules as `backend/accounts/personal.py`. */
 const PIN_CODE = /^[1-9][0-9]{5}$/;
@@ -63,6 +67,14 @@ function fromRecord(record: PersonalRecord | undefined): FormValues {
   };
 }
 
+/** Fill an empty address (and PIN code) from "Use my current location". */
+function withLocation(values: FormValues, location: FlowLocation): FormValues {
+  if (!location || values.address.trim()) {
+    return values;
+  }
+  return { ...values, address: location.address, pin_code: location.pinCode ?? values.pin_code };
+}
+
 /**
  * The typed form for name and address. These go to the server's personal
  * store only and are merged into the letter after every AI call.
@@ -91,7 +103,10 @@ export function DetailsPage(): JSX.Element {
       {state.personalRef !== null && saved.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : (
-        <DetailsForm key={saved.data?.id ?? 'new'} initial={fromRecord(saved.data)} />
+        <DetailsForm
+          key={saved.data?.id ?? 'new'}
+          initial={withLocation(fromRecord(saved.data), saved.data ? null : state.location)}
+        />
       )}
     </section>
   );
@@ -230,6 +245,16 @@ function DetailsForm({ initial }: { initial: FormValues }): JSX.Element {
   return (
     <form noValidate onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
       {field('full_name', { autoComplete: 'name' })}
+      <LocationButton
+        onFound={(found) => {
+          flow.setLocation(found);
+          setValues((current) => ({
+            ...current,
+            address: found.address,
+            pin_code: found.pinCode ?? current.pin_code,
+          }));
+        }}
+      />
       {field('address', { autoComplete: 'street-address' })}
       {field('pin_code', { autoComplete: 'postal-code', inputMode: 'numeric' }, true)}
       {field('phone', { type: 'tel', autoComplete: 'tel', inputMode: 'tel' }, true)}

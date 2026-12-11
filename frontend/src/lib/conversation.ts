@@ -92,7 +92,7 @@ export const localComplaintSchema = z.object({
       id: z.string(),
       name: z.string(),
       matched_by: z.enum(['pin', 'place', 'state']),
-      area: z.object({ kind: z.enum(['city', 'state_rural']), state: z.string() }),
+      area: z.object({ kind: z.enum(['city', 'state', 'state_rural']), state: z.string() }),
       channels: z.array(officeChannelSchema).min(1),
       sources: z.array(z.string()),
       source_kind: z.enum(['official', 'secondary']),
