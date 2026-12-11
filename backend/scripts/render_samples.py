@@ -116,6 +116,21 @@ SAMPLES: dict[TemplateName, dict[str, str]] = {
         ),
         "relief": "Restore the pension and pay the arrears since March 2026.",
     },
+    "local_complaint": {
+        **{
+            key: APPLICANT[key]
+            for key in ("applicant_name", "applicant_address", "applicant_phone", "date")
+        },
+        "authority": "Brihanmumbai Municipal Corporation (water supply)",
+        "subject": "No water supply since this morning",
+        "grievance_facts": numbered(
+            [
+                "There has been no water supply at my home since this morning.",
+                "No notice of any cut was given.",
+            ]
+        ),
+        "relief": "Please restore the water supply as soon as possible and tell me the cause.",
+    },
 }
 
 

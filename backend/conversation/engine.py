@@ -31,6 +31,7 @@ from core.timeutil import utc_now
 from legal import rules
 from legal.data import authority_names, find_language, find_state
 from legal.fees import fee_info
+from legal.local import LocalMatch, Service, detect_service, find_local_office
 from legal.portal import PortalResult, portal_ready
 from legal.render import TemplateName, numbered, render, slots
 from legal.router import Channel, Route, RouteRequest, route
@@ -55,6 +56,7 @@ TEMPLATE_FOR: dict[str, TemplateName] = {
 
 DOCUMENT_KIND = {
     "grievance": "public grievance",
+    "local_complaint": "complaint to the local office that runs this service",
     "cpgrams_appeal": "appeal against a grievance closure",
     "rti_application": "RTI application under Section 6(1)",
     "first_appeal": "RTI first appeal under Section 19(1)",
@@ -116,6 +118,18 @@ class Draft:
 
 
 @dataclass(frozen=True)
+class LocalComplaint:
+    """A civic problem for a local office (water, ...), and the office if it is known."""
+
+    service: Service
+    match: LocalMatch | None
+
+
+#: Who a local complaint is addressed to when the office is not in the directory yet.
+UNKNOWN_LOCAL_OFFICE = {"water": "The officer in charge of water supply"}
+
+
+@dataclass(frozen=True)
 class DraftResult:
     """Every draft for a session (an RTI with several subjects gives several)."""
 
@@ -123,6 +137,8 @@ class DraftResult:
     route: Route
     authority: str
     language: str
+    #: Set for a local civic complaint: the app offers one-tap sending to this office.
+    local: LocalComplaint | None = None
 
 
 def language_name(code: str) -> str:
@@ -237,6 +253,39 @@ def _choose_authority(extraction: Extraction, requested: str | None, chosen_rout
     return "The concerned office"
 
 
+def local_complaint_for(
+    extraction: Extraction, turns: Sequence[str], personal: PersonalRecord | None
+) -> LocalComplaint | None:
+    """A grievance about a local service (not a Central matter) goes to the local office."""
+    if extraction.request_type != "grievance" or extraction.government_level == "central":
+        return None
+    service = detect_service([extraction.summary_en, *turns])
+    if service is None:
+        return None
+    places = [*extraction.entities.locations, *extraction.entities.offices]
+    if personal is not None:
+        places.append(personal.address)
+    match = find_local_office(
+        service,
+        pin_code=personal.pin_code if personal else None,
+        places=places,
+        state=extraction.state,
+    )
+    return LocalComplaint(service=service, match=match)
+
+
+def _addressee(
+    extraction: Extraction, requested: str | None, chosen_route: Route, local: LocalComplaint | None
+) -> tuple[str, str, TemplateName]:
+    """Who the letter goes to, the kind of document, and its template."""
+    if local is None:
+        kind = extraction.request_type
+        authority = _choose_authority(extraction, requested, chosen_route)
+        return authority, DOCUMENT_KIND[kind], TEMPLATE_FOR[kind]
+    office = local.match.office.name if local.match else UNKNOWN_LOCAL_OFFICE[local.service]
+    return office, DOCUMENT_KIND["local_complaint"], "local_complaint"
+
+
 def _candidate_names(extraction: Extraction) -> set[str]:
     return {pick.name for pick in extraction.authority_candidates}
 
@@ -342,9 +391,17 @@ def _warnings(
     personal: PersonalRecord | None,
     *,
     portal: PortalResult | None,
+    local: LocalComplaint | None = None,
 ) -> list[str]:
     warnings: list[str] = []
-    if not chosen_route.confident:
+    if local is not None and local.match is None:
+        warnings.append(
+            "We don't have this office's contact for your area yet: send it to your municipal "
+            "office or gram panchayat."
+        )
+    elif local is not None and local.match is not None and not local.match.office.verified:
+        warnings.append("Check the office's phone number on its own website before you send.")
+    if not chosen_route.confident and local is None:
         warnings.append("Check that this is the right authority and portal before filing.")
     state = find_state(extraction.state) if extraction.government_level == "state" else None
     is_bpl = bool(personal and personal.is_bpl)
@@ -416,7 +473,10 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
 
     vault = repository.get_vault(uid, session.id)
     chosen_route = _route_for(extraction)
-    chosen_authority = _choose_authority(extraction, authority, chosen_route)
+    local = local_complaint_for(extraction, session.turns, personal)
+    chosen_authority, document_kind, template = _addressee(
+        extraction, authority, chosen_route, local
+    )
     kind = extraction.request_type
     target_language = language_name(session.language)
 
@@ -439,11 +499,10 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
             written, vault = _edited_items(edits[index], vault)
         else:
             written = draft_items(
-                DOCUMENT_KIND[kind], chosen_authority, _facts_for(extraction, items, summary=title),
+                document_kind, chosen_authority, _facts_for(extraction, items, summary=title),
                 uid=uid, providers=chosen,
             )  # fmt: skip
         values = _template_values(extraction, written, chosen_authority, chosen_route, personal)
-        template = TEMPLATE_FOR[kind]
         english_masked = render(template, {key: values[key] for key in slots(template)})
         native_masked = (
             english_masked
@@ -466,7 +525,7 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
                 items=[restore(item, vault) for item in written.items],
                 subject=restore(written.subject, vault),
                 relief=restore(written.relief, vault),
-                warnings=_warnings(extraction, chosen_route, personal, portal=portal),
+                warnings=_warnings(extraction, chosen_route, personal, portal=portal, local=local),
             )
         )
 
@@ -476,5 +535,9 @@ def draft(  # noqa: PLR0913 - session reference plus the citizen's choices and s
     if edits is not None:
         repository.save_vault(uid, session.id, vault)
     return DraftResult(
-        drafts=drafts, route=chosen_route, authority=chosen_authority, language=session.language
+        drafts=drafts,
+        route=chosen_route,
+        authority=chosen_authority,
+        language=session.language,
+        local=local,
     )

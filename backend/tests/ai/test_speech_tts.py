@@ -125,6 +125,17 @@ class TestSpeak:
 
         assert speak("नमस्ते", "hi", providers=chain(tts=BrokenTTS())).fallback == "browser"
 
+    def test_bhashini_speaks_languages_gemini_does_not(self) -> None:
+        class BhashiniVoice:
+            name = "bhashini"
+
+            def synthesize(self, text: str, language_code: str) -> bytes:
+                return FakeTTS().synthesize(text, language_code)
+
+        result = speak("नमस्ते", "hi", providers=chain(tts=BhashiniVoice()))
+
+        assert result.audio is not None
+
     def test_no_tts_provider_uses_the_browser(self) -> None:
         assert speak("hello", "en", providers=chain(tts=None)).fallback == "browser"
 

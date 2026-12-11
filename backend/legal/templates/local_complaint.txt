@@ -1,0 +1,16 @@
+To: {{authority}}
+
+Subject: {{subject}}
+
+Respected Sir/Madam,
+
+{{grievance_facts}}
+
+Request:
+{{relief}}
+
+Name: {{applicant_name}}
+Address: {{applicant_address}}
+Phone: {{applicant_phone}}
+
+Date: {{date}}

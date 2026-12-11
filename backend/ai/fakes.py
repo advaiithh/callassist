@@ -49,9 +49,30 @@ def _line_value(prompt: str, prefix: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def _with_places(extraction: dict[str, Any], message: str) -> dict[str, Any]:
+    """Pick a listed city out of the message, as a real model would (``pick_places``)."""
+    from legal.local import load_local_offices  # noqa: PLC0415 - only this scenario needs it
+
+    words = f" {re.sub(r'[^a-z0-9]+', ' ', message.lower())} "
+    for office in load_local_offices():
+        for name in office.area.names:
+            if f" {name.lower()} " in words:
+                return {
+                    **extraction,
+                    "state": office.area.state,
+                    "entities": {**extraction["entities"], "locations": [name]},
+                    "missing_fields": [f for f in extraction["missing_fields"] if f != "locality"],
+                }
+    return extraction
+
+
 def _extract_answer(prompt: str) -> str:
-    scenario = match_scenario(fenced_block(prompt, "CITIZEN_MESSAGE"))
-    return json.dumps(scenario["extraction"])
+    message = fenced_block(prompt, "CITIZEN_MESSAGE")
+    scenario = match_scenario(message)
+    extraction = scenario["extraction"]
+    if scenario.get("pick_places"):
+        extraction = _with_places(extraction, message)
+    return json.dumps(extraction)
 
 
 def _followup_answer(prompt: str) -> str:

@@ -27,7 +27,8 @@ Indian citizens have strong legal tools: CPGRAMS grievances, the Right to Inform
    It asks a few follow-up questions at most, then reads the letter back.
 2. **Check the reply.** Paste or photograph the government's answer, and CallAssist says plainly whether it is a real fix, a transfer, a refusal or a standard brush-off. For an RTI reply, it flags late answers, refusals without a valid section, and partial answers.
 3. **Escalate.** The next step comes from tested rules, not the AI: grievance → CPGRAMS appeal → an RTI for the file notings → first appeal → second appeal. CallAssist writes each letter from the case's own dates.
-4. **Track deadlines.** A daily job emails reminders in the citizen's language 7, 3 and 1 days before each deadline and on the day, never twice.
+4. **Send local complaints in one tap.** Say "no water since morning" and CallAssist finds the office that runs the water supply where you live, from your PIN code or town. It writes the complaint and opens the office's helpline, WhatsApp, SMS or email with everything filled in. You press send. Each contact names its source and is marked unverified until checked; today the directory covers Delhi, Mumbai, Bengaluru, Chennai and Lucknow, plus village water in Bihar and Uttar Pradesh.
+5. **Track deadlines.** A daily job emails reminders in the citizen's language 7, 3 and 1 days before each deadline and on the day, never twice.
 
 **It is built to be trusted:**
 - **Privacy:** personal details are masked before any AI sees them, recordings and photos are never stored, and conversations expire after 30 days ([docs/PRIVACY.md](docs/PRIVACY.md)).
@@ -50,7 +51,7 @@ The government's Samadhan Didi chatbot (launched 30 May 2026) lets citizens file
 ```mermaid
 flowchart LR
     phone(["Citizen's phone<br/>React PWA · Firebase Hosting"]) -- "voice or text + ID token" --> api["Django REST API<br/>Render"]
-    api -- "masked text only" --> ai["Gemini, then Groq<br/>(or self-hosted AI4Bharat)"]
+    api -- "masked text only" --> ai["A first choice per task<br/>text and speech: Groq, then Gemini<br/>translation: LLM, IndicTrans2 or Bhashini"]
     api --> legal["Legal engine<br/>routing · deadlines · templates<br/>(tested Python)"]
     api <--> db[("Cloud Firestore")]
     cron["GitHub Actions<br/>daily reminders"] --> api
@@ -58,7 +59,17 @@ flowchart LR
 ```
 
 - **The API:** a thin, stateless Django REST API.
-- **The AI:** providers sit behind interfaces, so each can be swapped (Gemini → Groq → self-hosted) or faked.
+- **The AI:** each task has its own first choice, with the other providers as backups:
+
+  | Task | First choice (free) | Backups |
+  |---|---|---|
+  | Understanding and wording (LLM) | Groq (`gpt-oss`): the largest free daily quota | Gemini Flash |
+  | Speech to text | Groq Whisper | Gemini; Bhashini if switched on; only the self-hosted IndicConformer in privacy mode |
+  | Translation | the LLM | self-hosted IndicTrans2 or Bhashini, if chosen, with a check that every placeholder survives |
+  | Reading aloud | the phone's own voice (free, offline) | Gemini TTS, or Bhashini |
+  | Reading photos | Gemini | pasting the text |
+
+  Every provider sits behind an interface, so it can be swapped or faked.
 - **The law:** the legal logic (deadlines, routing, fees, templates, escalation) is plain Python, kept at 100% test coverage.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full diagrams and the request flow.
@@ -142,7 +153,7 @@ Open http://localhost:5173. The demo needs no accounts and no keys.
 | Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, gunicorn on Render |
 | Frontend | React 18, Vite, TypeScript (strict), Tailwind CSS, TanStack Query, i18next; a PWA on Firebase Hosting |
 | Data | Cloud Firestore; no SQL database and no file storage |
-| AI | Gemini API (speech, LLM, vision, TTS, embeddings), Groq as fallback, optional self-hosted AI4Bharat models |
+| AI | A first choice per task: Groq (text, speech), Gemini (backup, photos, voice), the phone's own voice, optional Bhashini and self-hosted AI4Bharat models |
 | Quality | pytest, Vitest, Playwright + axe-core, ruff, mypy, ESLint, Prettier, pre-commit, GitHub Actions (with pip-audit, npm audit and gitleaks) |
 
 ## Repository layout

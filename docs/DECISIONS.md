@@ -543,3 +543,41 @@ Phase 12's definition of done includes three live checks:
 - the reminder workflow reaches production.
 
 All three need the owner's accounts and keys. The code is complete and tagged `phase-12-done`. `v1.0.0` is tagged only after those checks pass ([docs/DEPLOY.md](DEPLOY.md), step 6), so the tag never claims more than was verified.
+
+### D-105 · A first choice per AI task, chosen by free quota and fit
+The owner asked for the best free resource for each task instead of one provider for everything. Research on 2026-12-11 found:
+- **Gemini's free tier was cut sharply:** reports from October and November 2026 put Flash at about 20 requests a day per project. One complaint needs 5 to 8 AI calls, so Gemini alone would serve only a handful of people a day.
+- **Groq's free tier is far larger:** about 2,000 Whisper requests a day, and around 1,000 a day for its open models.
+- **No other free LLM tier is dependable now:** Mistral and Cerebras dropped their free tiers, and OpenRouter's free models allow 50 requests a day.
+
+Each task now has its own setting, and the providers that have keys follow as backups, in order of free quota:
+
+| Task | Setting | Default |
+|---|---|---|
+| Understanding and wording | `LLM_PROVIDER` | `groq` |
+| Speech to text | `SPEECH_PROVIDER` | `groq` (`local` still means only the self-hosted model) |
+| Translation | `TRANSLATION_PROVIDER` | `llm` (`local` IndicTrans2 or `bhashini` run first when chosen) |
+| Server voice | `TTS_PROVIDER` | `gemini` |
+
+- **Reading aloud:** the app now uses the phone's own voice first whenever the phone has one for the language. It is free, offline and unlimited; the server voice is the fallback.
+- **Translation safety:** a dedicated translator's answer is used only if every placeholder (`[APPLICANT_NAME]`, `[PHONE_0]`, …) survives. Otherwise the LLM translates.
+- **The privacy notice changed:** Groq now comes first, so the in-app notice names Groq and Google Gemini (and Bhashini when switched on). It also says that WhatsApp, SMS or email sending goes through that service from the phone. `CURRENT_NOTICE_VERSION` is now `2026-12-v2`, so everyone is asked again.
+- **To revisit:** recheck the quotas in each console before launch, and compare providers with `make eval`.
+
+### D-106 · Bhashini is optional, because its free APIs are for proofs of concept
+Bhashini, the Government of India's language platform, offers speech, translation and voice in the 22 scheduled languages. Its own documentation says the free APIs are "for the purposes of PoC only" and that production use needs its paid plan.
+- **What exists:** `ai/bhashini.py` implements the documented two-step pipeline (the config call, then the compute call, with the config cached for an hour).
+- **When it runs:** only when `BHASHINI_USER_ID`, `BHASHINI_API_KEY` and `BHASHINI_PIPELINE_ID` are set. It is never the default.
+
+### D-107 · Local complaints: one tap to send, and the citizen still sends
+The owner wants "no water since morning" to be handled end to end. On 2026-12-11 the owner chose **one tap to send** over the app sending emails itself.
+- **The finder** (`legal/local.py`, plain rules, no AI):
+  - **The service:** it spots a water problem from keywords in all 11 app languages.
+  - **The office:** it looks first at the PIN code, then at the town named in the conversation or the address, then at the state's rural water helpline. Central matters and RTI requests are never treated as local.
+- **The letter:** a short `local_complaint` letter addressed to the office, with no "Ministry" line. The CPGRAMS portal link is hidden for these complaints.
+- **The hand-off:** the output screen opens the office's helpline, WhatsApp, SMS or email with the complaint filled in, and the citizen presses send. "I've sent it" saves the case for tracking.
+- **What is not built:** logging into portals as the citizen. It would need their password and OTP and solving CAPTCHAs, and it breaks the portals' terms.
+- **The directory** (`legal/data/local_offices.json`):
+  - **Contents:** Delhi, Mumbai, Bengaluru, Chennai and Lucknow, plus village water in Bihar and Uttar Pradesh.
+  - **Trust:** every number names its sources and stays `verified: false` until the owner checks it, and the app says so.
+  - **Omissions:** cities whose sources disagreed, such as Hyderabad, are left out on purpose. Areas not yet listed still get the letter and a "share" button, with a note to send it to the municipal office or gram panchayat.

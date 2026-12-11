@@ -480,3 +480,33 @@ One entry per phase: what was built, test counts, coverage, known issues, and th
    - the 100 evaluation clips and a live `make eval`;
    - the PRIVACY.md Owner items;
    - a license.
+
+## After launch: local complaints and a first choice per AI task · 2026-12-11
+
+### Built
+- **Local complaints** (D-107):
+  - "no water since morning" is recognised in all 11 languages and matched to the local office from the PIN code, the town or the state;
+  - a short letter is written to that office;
+  - the output screen offers **Send it now**: call, WhatsApp, SMS or email with the complaint filled in, and "I've sent it" to track it;
+  - a sourced directory of water offices, every entry unverified until the owner checks it.
+- **A first choice per AI task** (D-105):
+  - `LLM_PROVIDER`, `SPEECH_PROVIDER`, `TRANSLATION_PROVIDER` and `TTS_PROVIDER`, with Groq first for text and speech;
+  - the phone's own voice for reading aloud;
+  - a translator chain that refuses answers that lose placeholders.
+- **Bhashini** as an optional provider for speech, translation and voice (D-106).
+- **The privacy notice:** updated in 11 languages and moved to version `2026-12-v2`. `docs/PRIVACY.md` is updated to match.
+- **Fixes found on the way:**
+  - a missing `.env` made `make dev` start in production sign-in mode, so every save failed. `make dev` now creates `.env` when it is missing;
+  - the test settings no longer pick up a local `.env`'s emulator address.
+
+### Results (local, Windows 11)
+| Check | Result |
+|---|---|
+| Backend tests | ✅ all pass, adding the finder, local complaints through the API, the Bhashini client, the translator chain and the per-task ordering |
+| Frontend unit tests | ✅ 187 passed, adding the Send it now panel, its links and phone-voice-first reading |
+| In the browser | ✅ "No water since morning in Andheri, Mumbai" reaches a letter to Brihanmumbai Municipal Corporation, with Call 1916 and WhatsApp ready to send |
+
+### Manual checks for the owner
+1. **Directory numbers:** check each one in `backend/legal/data/local_offices.json` on the office's own website, then set `"verified": true`. Add more cities the same way, each with its source.
+2. **Keys:** get a Groq key (the new first choice). Optionally register for Bhashini, if a proof-of-concept use fits.
+3. **Live sending:** on a phone, check that Call and WhatsApp open with the complaint filled in.

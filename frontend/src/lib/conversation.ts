@@ -76,12 +76,39 @@ export const draftDocumentSchema = z.object({
 });
 export type DraftDocument = z.infer<typeof draftDocumentSchema>;
 
+/** One way to reach a local office: a call, WhatsApp, SMS, email or its website. */
+export const officeChannelSchema = z.object({
+  kind: z.enum(['phone', 'whatsapp', 'sms', 'email', 'website']),
+  value: z.string(),
+  label: z.string(),
+});
+export type OfficeChannel = z.infer<typeof officeChannelSchema>;
+
+/** A local civic complaint (water, ...) and the office that takes it, when known. */
+export const localComplaintSchema = z.object({
+  service: z.string(),
+  office: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      matched_by: z.enum(['pin', 'place', 'state']),
+      area: z.object({ kind: z.enum(['city', 'state_rural']), state: z.string() }),
+      channels: z.array(officeChannelSchema).min(1),
+      sources: z.array(z.string()),
+      source_kind: z.enum(['official', 'secondary']),
+      verified: z.boolean(),
+    })
+    .nullable(),
+});
+export type LocalComplaint = z.infer<typeof localComplaintSchema>;
+
 export const draftResponseSchema = z.object({
   drafts: z.array(draftDocumentSchema).min(1),
   channel: channelSchema,
   deep_link: z.string().nullable(),
   authority: z.string(),
   language: z.string(),
+  local: localComplaintSchema.nullish(),
 });
 export type DraftResponse = z.infer<typeof draftResponseSchema>;
 

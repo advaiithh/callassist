@@ -42,7 +42,9 @@ def scripted(extraction: dict[str, Any], items: list[str] | None = None) -> Any:
 
 
 def base_extraction(**overrides: Any) -> dict[str, Any]:
-    extraction = dict(load_fake_data()["scenarios"][11]["extraction"])  # pension_stopped
+    scenarios = load_fake_data()["scenarios"]
+    pension = next(item for item in scenarios if item["id"] == "pension_stopped")
+    extraction = dict(pension["extraction"])
     return {**extraction, **overrides}
 
 

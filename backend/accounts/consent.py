@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from core.timeutil import UtcDateTime
 
 #: Bump whenever the in-app privacy notice changes; users are asked again.
-CURRENT_NOTICE_VERSION = "2026-12-v1"
+CURRENT_NOTICE_VERSION = "2026-12-v2"
 
 LANGUAGE_TAG_PATTERN = r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
 

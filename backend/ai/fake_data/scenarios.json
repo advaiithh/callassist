@@ -6,7 +6,8 @@
     "reference_number": "Do you have any application or reference number? Please say it slowly.",
     "time_period": "Which months or years should the information cover?",
     "authority": "Which department or office is responsible for this?",
-    "what_happened": "Please tell me a little more about what happened."
+    "what_happened": "Please tell me a little more about what happened.",
+    "locality": "Which area and town or city is this in?"
   },
   "scenarios": [
     {
@@ -62,6 +63,13 @@
       "keywords": ["kendriya vidyalaya", "school admission"],
       "extraction": {"request_type": "rti_application", "exclusion_reason": null, "summary_en": "The citizen wants the admission list and criteria for a Kendriya Vidyalaya.", "government_level": "central", "state": null, "authority_candidates": [{"name": "Department of School Education and Literacy", "score": 0.82, "reason": "Kendriya Vidyalayas fall under school education."}], "entities": {"locations": [], "dates": [], "reference_numbers": [], "offices": []}, "information_sought": ["The admission list for class 1.", "The admission criteria applied."], "grievance_facts": [], "missing_fields": [], "life_or_liberty": false, "confidence": 0.8},
       "draft": {"subject": "Admission records of the school", "items": ["Certified copy of the final admission list for class 1 for this year.", "Copy of the admission criteria and the marks or lottery result used for each admitted child."], "relief": ""}
+    },
+    {
+      "id": "no_water_complaint",
+      "keywords": ["no water", "water since", "water is not coming", "पानी नहीं", "தண்ணீர் வரவில்லை", "পানি নেই", "पाणी नाही"],
+      "pick_places": true,
+      "extraction": {"request_type": "grievance", "exclusion_reason": null, "summary_en": "There has been no water supply at the citizen's home since this morning.", "government_level": "state", "state": null, "authority_candidates": [], "entities": {"locations": [], "dates": [], "reference_numbers": [], "offices": []}, "information_sought": [], "grievance_facts": ["There has been no water supply at my home since this morning.", "No notice of any cut was given."], "missing_fields": ["locality"], "life_or_liberty": false, "confidence": 0.8},
+      "draft": {"subject": "No water supply since this morning", "items": ["There has been no water supply at my home since this morning.", "No notice of any cut was given."], "relief": "Please restore the water supply as soon as possible and tell me the cause and when it will be restored."}
     },
     {
       "id": "water_supply_rti",

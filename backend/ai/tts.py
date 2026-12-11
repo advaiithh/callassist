@@ -39,7 +39,11 @@ def speak(
     """Return WAV audio for ``text``, or tell the caller to use the browser's voice."""
     language = find_language(language_code)
     chosen = providers or get_providers()
-    if language is None or not language.gemini_tts_supported or chosen.tts is None:
+    if language is None or chosen.tts is None:
+        return BROWSER
+    # Gemini's voice (and the fake that stands in for it) covers only some languages;
+    # Bhashini's covers every scheduled one.
+    if chosen.tts.name != "bhashini" and not language.gemini_tts_supported:
         return BROWSER
     enforce_ai_policy(uid, live=chosen.live)
     try:

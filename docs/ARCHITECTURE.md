@@ -1,6 +1,6 @@
 # Architecture
 
-CallAssist AI is a thin, stateless Django REST API between a React PWA and a set of free-tier services. The legal logic is plain Python. AI providers sit behind interfaces, so each one can be swapped (Gemini → Groq → self-hosted) or faked (`AI_MODE=fake`) without touching the rest.
+CallAssist AI is a thin, stateless Django REST API between a React PWA and a set of free-tier services. The legal logic is plain Python. AI providers sit behind interfaces, with a first choice per task (Groq for text and speech, the phone's own voice for reading aloud) and the others as backups. Each can be swapped or faked (`AI_MODE=fake`) without touching the rest. Local civic complaints are routed by plain rules to the office's own helpline, WhatsApp, SMS or email (`legal/local.py`).
 
 ## Target system
 
@@ -131,3 +131,4 @@ The docstring in each package's `__init__.py` names its phase; [PROGRESS.md](PRO
 | `localmodels/` | 9 |
 | `backend/evaluation`, `eval/` | 11 |
 | `render.yaml`, `firebase.json`, `.firebaserc`, `backend/scripts/smoke_prod.py`, `docs/DEPLOY.md` | 12 |
+| `backend/legal/local.py`, `backend/ai/bhashini.py`, `frontend/src/components/SendNow.tsx` | after launch: local complaints and per-task AI |

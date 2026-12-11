@@ -23,7 +23,14 @@ from ai.errors import AIError
 from ai.speech import transcribe
 from ai.tts import MAX_SPEAK_CHARACTERS, speak
 from cases.repository import get_repository
-from conversation.engine import ConversationError, Draft, DraftEdit, analyze, draft
+from conversation.engine import (
+    ConversationError,
+    Draft,
+    DraftEdit,
+    LocalComplaint,
+    analyze,
+    draft,
+)
 from core.api import ai_error_to_api, current_uid, parse_body
 from core.throttling import AI_THROTTLES
 from legal.data import find_language, load_languages
@@ -163,6 +170,26 @@ def draft_json(item: Draft) -> dict[str, object]:
     }
 
 
+def local_json(local: LocalComplaint | None) -> dict[str, object] | None:
+    """The local office for one-tap sending, with every channel and its sources."""
+    if local is None:
+        return None
+    office: dict[str, object] | None = None
+    if local.match is not None:
+        found = local.match.office
+        office = {
+            "id": found.id,
+            "name": found.name,
+            "matched_by": local.match.matched_by,
+            "area": {"kind": found.area.kind, "state": found.area.state},
+            "channels": [channel.model_dump() for channel in found.channels],
+            "sources": [str(url) for url in found.sources],
+            "source_kind": found.source_kind,
+            "verified": found.verified,
+        }
+    return {"service": local.service, "office": office}
+
+
 def _route_json(chosen: Route) -> dict[str, object]:
     return {
         "channel": chosen.channel.value,
@@ -288,5 +315,6 @@ class DraftView(APIView):
                 "deep_link": result.route.portal_url,
                 "authority": result.authority,
                 "language": result.language,
+                "local": local_json(result.local),
             }
         )

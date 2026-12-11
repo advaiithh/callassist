@@ -3,6 +3,8 @@
 - ``LocalSpeech``: IndicConformer transcribes, then IndicTrans2 gives the English.
   With ``SPEECH_PROVIDER=local`` it is the only speech provider: recordings never
   leave infrastructure the operator controls, and there is no cloud fallback.
+- ``LocalTranslator``: IndicTrans2 translates questions and letters
+  (``TRANSLATION_PROVIDER=local``).
 - ``LocalNames``: IndicNER finds people's names so they can be masked before any
   text reaches an LLM (``NER_PROVIDER=local``).
 
@@ -81,6 +83,20 @@ class LocalSpeech(_Client):
         return SpeechResult(
             transcript=transcript, english=english, language=language_code, provider=self.name
         )
+
+
+class LocalTranslator(_Client):
+    """Translation with IndicTrans2 on the operator's own server."""
+
+    def translate(self, text: str, source_code: str, target_code: str) -> str:
+        """Translate ``text`` between two language codes."""
+        body = self._post(
+            "/translate", json={"text": text, "source": source_code, "target": target_code}
+        )
+        translated = str(body.get("text", "")).strip()
+        if not translated:
+            raise ProviderError(self.name, "empty translation", retryable=False)
+        return translated
 
 
 class LocalNames(_Client):

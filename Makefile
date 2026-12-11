@@ -93,6 +93,7 @@ hooks:
 
 # --------------------------------------------------------------------- dev
 dev:
+	@$(call COPY_IF_MISSING,.env.example,.env)
 	$(MAKE) --no-print-directory -j 2 dev-backend dev-frontend
 
 dev-backend: export DJANGO_DEBUG ?= 1

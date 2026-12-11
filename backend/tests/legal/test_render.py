@@ -12,6 +12,7 @@ REQUIRED_TEXT: dict[TemplateName, str] = {
     "rti_19_3": "Section 19(3)",
     "cpgrams_grievance": "Description of the grievance",
     "cpgrams_appeal": "Nodal Appellate Authority",
+    "local_complaint": "Respected Sir/Madam",
 }
 
 

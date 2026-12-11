@@ -51,6 +51,11 @@ services:
       # ---- AI (model IDs come from Google AI Studio and Groq, never from code)
       - key: AI_MODE
         value: live
+      # The first choice per task (D-105); Groq has the largest free daily quota.
+      - key: LLM_PROVIDER
+        value: groq
+      - key: SPEECH_PROVIDER
+        value: groq
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

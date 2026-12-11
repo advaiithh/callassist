@@ -4,12 +4,14 @@ import { Link, useNavigate } from 'react-router';
 
 import { Disclaimer, StepHeader } from '../components/FlowParts';
 import { DocumentView } from '../components/Letters';
+import { SendNow } from '../components/SendNow';
 import { createCase } from '../lib/cases';
 import { useFlow } from '../lib/flow';
 
 /**
  * Hand-over: copy the portal text, open the official portal, print or save a
- * PDF, and save the case for deadline tracking. The citizen files it personally.
+ * PDF, and save the case for deadline tracking. A local complaint (no water,
+ * ...) gets one-tap sending to the office first. The citizen sends it personally.
  */
 export function OutputPage(): JSX.Element {
   const { t } = useTranslation();
@@ -65,12 +67,21 @@ export function OutputPage(): JSX.Element {
         <p className="mt-2">{t('output.intro')}</p>
       </div>
 
+      {drafts.local && drafts.drafts[0] && (
+        <SendNow
+          local={drafts.local}
+          document={drafts.drafts[0]}
+          {...(saved || saving ? {} : { onSent: () => void save() })}
+        />
+      )}
+
       {drafts.drafts.map((document, index) => (
         <DocumentView
           key={document.title}
           document={document}
           language={drafts.language}
-          portalUrl={drafts.deep_link ?? drafts.channel.portal_url}
+          // A local complaint goes to the office above, not to a grievance portal.
+          portalUrl={drafts.local ? null : (drafts.deep_link ?? drafts.channel.portal_url)}
           idPrefix={`output-${index}`}
         />
       ))}

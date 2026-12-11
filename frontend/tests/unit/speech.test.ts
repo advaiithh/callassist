@@ -79,6 +79,16 @@ describe('speak', () => {
     ).resolves.toBe('none');
   });
 
+  it("uses the phone's own voice first, without calling the server", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const out = { ...output(), hasVoice: (language: string) => language === 'hi' };
+
+    await expect(speak('नमस्ते', 'hi', out)).resolves.toBe('browser');
+    expect(out.spoken).toEqual(['नमस्ते']);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('throws on server errors', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'x' }, 429)));
 
@@ -111,7 +121,18 @@ describe('browserSpeechOutput', () => {
     expect(english.lang).toBe('en-IN');
   });
 
+  it("knows which languages the phone's voices cover", () => {
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [{ lang: 'hi-IN' }, { lang: 'en_GB' }],
+    });
+
+    expect(browserSpeechOutput.hasVoice?.('hi')).toBe(true);
+    expect(browserSpeechOutput.hasVoice?.('en')).toBe(true);
+    expect(browserSpeechOutput.hasVoice?.('ta')).toBe(false);
+  });
+
   it('says so when the browser cannot speak', () => {
+    expect(browserSpeechOutput.hasVoice?.('hi')).toBe(false);
     const descriptor = Object.getOwnPropertyDescriptor(window, 'speechSynthesis');
     // jsdom has no speechSynthesis by default
     expect(descriptor).toBeUndefined();

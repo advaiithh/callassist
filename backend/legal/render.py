@@ -28,6 +28,7 @@ TemplateName = Literal[
     "rti_19_3",
     "cpgrams_grievance",
     "cpgrams_appeal",
+    "local_complaint",
 ]
 TEMPLATE_NAMES: tuple[TemplateName, ...] = (
     "rti_6_1",
@@ -35,6 +36,7 @@ TEMPLATE_NAMES: tuple[TemplateName, ...] = (
     "rti_19_3",
     "cpgrams_grievance",
     "cpgrams_appeal",
+    "local_complaint",
 )
 
 _SLOT = re.compile(r"\{\{([a-z][a-z0-9_]*)\}\}")

@@ -12,8 +12,7 @@ from dataclasses import dataclass
 
 from ai.base import Providers, SpeechResult, get_providers
 from ai.errors import AllProvidersFailedError, ProviderError
-from ai.llm import complete_json
-from ai.schemas import Translation
+from ai.tasks import to_english
 from ai.usage import enforce_ai_policy
 from legal.data import find_language
 
@@ -64,12 +63,7 @@ def transcribe(
         if language_code == "en":
             english = heard.transcript
         else:
-            english = complete_json(
-                "to_english",
-                {"source_language": name, "text": heard.transcript},
-                Translation,
-                providers=chosen,
-            ).text
+            english = to_english(heard.transcript, language_code, name, providers=chosen)
     return TranscriptionResult(
         transcript=heard.transcript,
         english=english,

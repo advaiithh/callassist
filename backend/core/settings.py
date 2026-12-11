@@ -85,8 +85,20 @@ GROQ_API_KEY = env_str("GROQ_API_KEY")
 GROQ_LLM_MODEL = env_str("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
 GROQ_ASR_MODEL = env_str("GROQ_ASR_MODEL", "whisper-large-v3")
 #: Privacy mode (Phase 9): ``local`` sends recordings only to the self-hosted models.
-SPEECH_PROVIDERS = ("gemini", "groq", "local")
-SPEECH_PROVIDER = env_choice("SPEECH_PROVIDER", SPEECH_PROVIDERS, default="gemini")
+# The first choice for each AI task (the others that have keys follow as fallbacks).
+# Defaults favour the largest free quotas: Groq for text and speech (docs/DECISIONS.md, D-105).
+LLM_PROVIDERS = ("groq", "gemini")
+LLM_PROVIDER = env_choice("LLM_PROVIDER", LLM_PROVIDERS, default="groq")
+SPEECH_PROVIDERS = ("groq", "gemini", "bhashini", "local")
+SPEECH_PROVIDER = env_choice("SPEECH_PROVIDER", SPEECH_PROVIDERS, default="groq")
+TRANSLATION_PROVIDERS = ("llm", "local", "bhashini")
+TRANSLATION_PROVIDER = env_choice("TRANSLATION_PROVIDER", TRANSLATION_PROVIDERS, default="llm")
+TTS_PROVIDERS = ("gemini", "bhashini")
+TTS_PROVIDER = env_choice("TTS_PROVIDER", TTS_PROVIDERS, default="gemini")
+# Bhashini (optional; its free APIs are for proofs of concept, D-106).
+BHASHINI_USER_ID = env_str("BHASHINI_USER_ID")
+BHASHINI_API_KEY = env_str("BHASHINI_API_KEY")
+BHASHINI_PIPELINE_ID = env_str("BHASHINI_PIPELINE_ID")
 #: ``local`` masks people's names with IndicNER before any text reaches an LLM.
 NER_PROVIDERS = ("none", "local")
 NER_PROVIDER = env_choice("NER_PROVIDER", NER_PROVIDERS, default="none")

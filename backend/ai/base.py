@@ -92,6 +92,16 @@ class TTSProvider(Protocol):
         ...
 
 
+class Translator(Protocol):
+    """Machine translation between language codes. Raises ``ProviderError`` on failure."""
+
+    name: str
+
+    def translate(self, text: str, source_code: str, target_code: str) -> str:
+        """Translate ``text``."""
+        ...
+
+
 class Embedder(Protocol):
     """Turns texts into vectors (authority search, duplicate detection)."""
 
@@ -113,6 +123,8 @@ class Providers:
     speech: tuple[SpeechProvider, ...] = ()
     tts: TTSProvider | None = None
     vision: tuple[VisionProvider, ...] = ()
+    #: Tried before the LLM's own translation prompt (``TRANSLATION_PROVIDER``).
+    translators: tuple[Translator, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,7 +138,14 @@ class LiveConfig:
     groq_key: str = ""
     groq_model: str = ""
     groq_asr_model: str = ""
-    speech_provider: str = "gemini"
+    #: The first choice for each task; other configured providers follow as fallbacks.
+    llm_provider: str = "groq"
+    speech_provider: str = "groq"
+    tts_provider: str = "gemini"
+    translation_provider: str = "llm"
+    bhashini_user_id: str = ""
+    bhashini_api_key: str = ""
+    bhashini_pipeline_id: str = ""
     local_url: str = ""
     local_key: str = ""
     local_timeout_s: float = 120.0
@@ -142,7 +161,13 @@ def live_config_from_settings() -> LiveConfig:
         groq_key=settings.GROQ_API_KEY,
         groq_model=settings.GROQ_LLM_MODEL,
         groq_asr_model=settings.GROQ_ASR_MODEL,
+        llm_provider=settings.LLM_PROVIDER,
         speech_provider=settings.SPEECH_PROVIDER,
+        tts_provider=settings.TTS_PROVIDER,
+        translation_provider=settings.TRANSLATION_PROVIDER,
+        bhashini_user_id=settings.BHASHINI_USER_ID,
+        bhashini_api_key=settings.BHASHINI_API_KEY,
+        bhashini_pipeline_id=settings.BHASHINI_PIPELINE_ID,
         local_url=settings.LOCAL_MODELS_URL,
         local_key=settings.LOCAL_MODELS_KEY,
         local_timeout_s=float(settings.LOCAL_MODELS_TIMEOUT_SECONDS),
@@ -176,13 +201,33 @@ def _build(mode: str, config: LiveConfig) -> Providers:
     return build_live_providers(config)
 
 
+#: After each task's first choice, fallbacks run in order of free daily quota.
+_FALLBACK_ORDER = ("groq", "gemini", "bhashini", "local")
+
+
+def _rank(name: str, first: str) -> tuple[bool, int]:
+    order = _FALLBACK_ORDER.index(name) if name in _FALLBACK_ORDER else len(_FALLBACK_ORDER)
+    return name != first, order
+
+
 def build_live_providers(config: LiveConfig) -> Providers:
-    """Gemini first, then Groq, for each provider that has both a key and a model."""
+    """Every provider that has its key (and model), ordered by the first choice for each task.
+
+    - **Text (LLM):** ``LLM_PROVIDER`` first (default Groq: the largest free daily quota),
+      then the other.
+    - **Speech to text:** ``SPEECH_PROVIDER`` first (default Groq Whisper), then the rest;
+      ``local`` means only the self-hosted model (privacy mode).
+    - **Translation:** ``TRANSLATION_PROVIDER`` (``local`` IndicTrans2 or ``bhashini``)
+      before the LLM's own translation; ``llm`` uses the LLM alone.
+    - **Server voice:** ``TTS_PROVIDER`` (``gemini`` or ``bhashini``). The app uses the
+      phone's own voice first whenever the phone has one for the language.
+    """
     chain: list[LLMProvider] = []
     speech: list[SpeechProvider] = []
     vision: list[VisionProvider] = []
+    translators: list[Translator] = []
     embedder: Embedder | None = None
-    tts: TTSProvider | None = None
+    voices: dict[str, TTSProvider] = {}
     if config.gemini_key:
         from ai.gemini import (  # noqa: PLC0415 - SDK import only in live mode
             GeminiEmbedder,
@@ -199,7 +244,7 @@ def build_live_providers(config: LiveConfig) -> Providers:
             speech.append(GeminiSpeech(client, config.gemini_model))
             vision.append(GeminiVision(client, config.gemini_model))
         if config.gemini_tts_model:
-            tts = GeminiTTS(client, config.gemini_tts_model)
+            voices["gemini"] = GeminiTTS(client, config.gemini_tts_model)
         if config.gemini_embed_model:
             embedder = GeminiEmbedder(client, config.gemini_embed_model)
     if config.groq_key:
@@ -209,13 +254,35 @@ def build_live_providers(config: LiveConfig) -> Providers:
             chain.append(GroqLLM(config.groq_key, config.groq_model))
         if config.groq_asr_model:
             speech.append(GroqWhisper(config.groq_key, config.groq_asr_model))
-    if config.speech_provider == "groq":
-        speech.sort(key=lambda provider: provider.name != "groq")
-    elif config.speech_provider == "local":
+    if config.bhashini_user_id and config.bhashini_api_key and config.bhashini_pipeline_id:
+        from ai.bhashini import (  # noqa: PLC0415
+            BhashiniClient,
+            BhashiniSpeech,
+            BhashiniTranslator,
+            BhashiniTTS,
+        )
+
+        bhashini = BhashiniClient(
+            config.bhashini_user_id, config.bhashini_api_key, config.bhashini_pipeline_id
+        )
+        speech.append(BhashiniSpeech(bhashini))
+        voices["bhashini"] = BhashiniTTS(bhashini)
+        if config.translation_provider == "bhashini":
+            translators.append(BhashiniTranslator(bhashini))
+    if config.translation_provider == "local" and config.local_url:
+        from ai.local import LocalTranslator  # noqa: PLC0415
+
+        translators.append(
+            LocalTranslator(config.local_url, config.local_key, timeout_s=config.local_timeout_s)
+        )
+    chain.sort(key=lambda provider: _rank(provider.name, config.llm_provider))
+    speech.sort(key=lambda provider: _rank(provider.name, config.speech_provider))
+    if config.speech_provider == "local":
         from ai.local import LocalSpeech  # noqa: PLC0415
 
         # Privacy mode: recordings go only to the operator's own server, never to a cloud.
         speech = [LocalSpeech(config.local_url, config.local_key, timeout_s=config.local_timeout_s)]
+    tts = voices.get(config.tts_provider) or next(iter(voices.values()), None)
     if not chain:
         msg = (
             "AI_MODE=live needs GEMINI_API_KEY + GEMINI_MODEL, or GROQ_API_KEY + GROQ_LLM_MODEL. "
@@ -229,6 +296,7 @@ def build_live_providers(config: LiveConfig) -> Providers:
         speech=tuple(speech),
         tts=tts,
         vision=tuple(vision),
+        translators=tuple(translators),
     )
 
 

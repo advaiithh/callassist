@@ -38,7 +38,7 @@ class TestRegistry:
         with pytest.raises(AIConfigurationError, match="GEMINI_API_KEY"):
             get_providers()
 
-    def test_live_gemini_then_groq(
+    def test_live_groq_then_gemini_by_default(
         self, settings: Settings, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         settings.AI_MODE = "live"
@@ -51,9 +51,14 @@ class TestRegistry:
 
         chosen = get_providers()
 
-        assert [provider.name for provider in chosen.llm] == ["gemini", "groq"]
+        # Groq first: its free tier allows far more requests a day (D-105).
+        assert [provider.name for provider in chosen.llm] == ["groq", "gemini"]
         assert isinstance(chosen.embedder, GeminiEmbedder)
         assert chosen.live is True
+
+        settings.LLM_PROVIDER = "gemini"
+        reset_providers()
+        assert [provider.name for provider in get_providers().llm] == ["gemini", "groq"]
 
     def test_groq_only(self) -> None:
         chosen = build_live_providers(LiveConfig(groq_key="k", groq_model="m"))
@@ -76,8 +81,8 @@ class TestRegistry:
             )
         )
 
-        assert [provider.name for provider in chosen.llm] == ["gemini", "groq"]
-        assert [provider.name for provider in chosen.speech] == ["gemini", "groq"]
+        assert [provider.name for provider in chosen.llm] == ["groq", "gemini"]
+        assert [provider.name for provider in chosen.speech] == ["groq", "gemini"]
         assert chosen.tts is not None
         assert chosen.tts.name == "gemini"
 

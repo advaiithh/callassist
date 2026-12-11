@@ -48,6 +48,8 @@ export function useLanguages(): UseQueryResult<Language[]> {
 export interface SpeechOutput {
   playWav(blob: Blob): Promise<void>;
   speakWithBrowser(text: string, language: string): boolean;
+  /** True when the phone has its own voice for this language (free, offline, unlimited). */
+  hasVoice?(language: string): boolean;
 }
 
 /** Real playback: an <audio> element for WAV, speechSynthesis for the fallback. */
@@ -62,6 +64,15 @@ export const browserSpeechOutput: SpeechOutput = {
       }, 60_000);
     }
   },
+  hasVoice(language) {
+    if (!('speechSynthesis' in window)) {
+      return false;
+    }
+    const wanted = language.toLowerCase();
+    return window.speechSynthesis
+      .getVoices()
+      .some((voice) => voice.lang.toLowerCase().replace('_', '-').split('-')[0] === wanted);
+  },
   speakWithBrowser(text, language) {
     if (!('speechSynthesis' in window)) {
       return false;
@@ -75,14 +86,18 @@ export const browserSpeechOutput: SpeechOutput = {
 };
 
 /**
- * Read `text` aloud: server audio when the language is supported, otherwise
- * the phone's own voice. Returns how it was spoken, or `none` if neither works.
+ * Read `text` aloud: the phone's own voice when it has one for the language
+ * (free and offline), otherwise server audio, otherwise any browser voice.
+ * Returns how it was spoken, or `none` if nothing works.
  */
 export async function speak(
   text: string,
   language: string,
   output: SpeechOutput = browserSpeechOutput,
 ): Promise<'server' | 'browser' | 'none'> {
+  if (output.hasVoice?.(language) && output.speakWithBrowser(text, language)) {
+    return 'browser';
+  }
   const response = await apiFetch('/api/speak/', { method: 'POST', body: { text, language } });
   if (!response.ok) {
     throw new ApiError(`/api/speak/ answered HTTP ${response.status}`, response.status);

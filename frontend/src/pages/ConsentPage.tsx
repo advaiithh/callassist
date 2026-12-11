@@ -7,7 +7,7 @@ import { acceptNotice } from '../lib/account';
 import { useAuth } from '../lib/AuthProvider';
 import { useFlow } from '../lib/flow';
 
-const POINTS = ['what', 'who', 'why', 'voice', 'free', 'delete'] as const;
+const POINTS = ['what', 'who', 'why', 'voice', 'free', 'send', 'delete'] as const;
 
 /**
  * The privacy notice in plain words, in the chosen language, read aloud on

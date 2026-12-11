@@ -1,0 +1,105 @@
+{
+  "note": "Local offices that take complaints about civic services, used for one-tap sending. Every contact comes from the sources listed and stays verified: false until the owner confirms it on the office's own website. Cities whose sources disagreed (for example Hyderabad) are left out on purpose rather than guessed. State entries cover rural piped water only.",
+  "checked_on": "2026-12-11",
+  "offices": [
+    {
+      "id": "delhi-jal-board",
+      "service": "water",
+      "name": "Delhi Jal Board",
+      "area": {"kind": "city", "state": "Delhi", "names": ["Delhi", "New Delhi"], "pin_prefixes": ["110"], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "1916", "label": "24x7 central control room"},
+        {"kind": "website", "value": "https://delhijalboard.delhi.gov.in", "label": "Delhi Jal Board"}
+      ],
+      "sources": ["https://delhijalboard.delhi.gov.in/jalboard/water"],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "mumbai-bmc-water",
+      "service": "water",
+      "name": "Brihanmumbai Municipal Corporation (water supply)",
+      "area": {"kind": "city", "state": "Maharashtra", "names": ["Mumbai", "Bombay"], "pin_prefixes": [], "pin_ranges": [[400001, 400104]]},
+      "channels": [
+        {"kind": "phone", "value": "1916", "label": "24-hour civic helpline"},
+        {"kind": "whatsapp", "value": "918999228999", "label": "MyBMC Assist"}
+      ],
+      "sources": [
+        "https://www.lokmattimes.com/mumbai/mumbai-bmc-chief-orders-immediate-action-on-water-supply-complaints-a507/",
+        "https://proagenda.co.in/guides/complaint-bmc-mumbai",
+        "https://citylens.lol/mumbai/bmc"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "bengaluru-bwssb",
+      "service": "water",
+      "name": "Bangalore Water Supply and Sewerage Board (BWSSB)",
+      "area": {"kind": "city", "state": "Karnataka", "names": ["Bengaluru", "Bangalore"], "pin_prefixes": ["560"], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "1916", "label": "Water complaints"},
+        {"kind": "website", "value": "https://bwssb.karnataka.gov.in", "label": "BWSSB"}
+      ],
+      "sources": [
+        "https://www.citizennest.com/guide/water-supply-complaint-online",
+        "https://complainthub.org/bwssb-bangalore/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "chennai-cmwssb",
+      "service": "water",
+      "name": "Chennai Metropolitan Water Supply and Sewerage Board (Metrowater)",
+      "area": {"kind": "city", "state": "Tamil Nadu", "names": ["Chennai", "Madras"], "pin_prefixes": ["600"], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "04445674567", "label": "24x7 grievance line"},
+        {"kind": "website", "value": "https://cmwssb.tn.gov.in", "label": "Chennai Metrowater"}
+      ],
+      "sources": ["https://cmwssb.tn.gov.in/node/106"],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "lucknow-municipal-corporation",
+      "service": "water",
+      "name": "Lucknow Municipal Corporation (Jal Sansthan)",
+      "area": {"kind": "city", "state": "Uttar Pradesh", "names": ["Lucknow"], "pin_prefixes": ["226"], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "1533", "label": "Municipal helpline"}
+      ],
+      "sources": [
+        "https://sundayguardianlive.com/india/lucknow-is-facing-power-cut-water-supply-crisis-amid-heatwave-heres-how-where-to-file-complaint-contact-no-temperature-more-197159/"
+      ],
+      "source_kind": "secondary",
+      "verified": false
+    },
+    {
+      "id": "uttar-pradesh-jjm-rural",
+      "service": "water",
+      "name": "Jal Jeevan Mission, Uttar Pradesh (village piped water)",
+      "area": {"kind": "state_rural", "state": "Uttar Pradesh", "names": [], "pin_prefixes": [], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "18001212164", "label": "Toll-free"}
+      ],
+      "sources": [
+        "https://jjm.up.gov.in/WebReport/ComplaintDetails?Action1=13&DistrictId=483&M_Scheme_Status_Id=Pending&Level=&Header=Incoming+Complaints(Lucknow)"
+      ],
+      "source_kind": "official",
+      "verified": false
+    },
+    {
+      "id": "bihar-phed-rural",
+      "service": "water",
+      "name": "Public Health Engineering Department, Bihar (Har Ghar Nal Ka Jal)",
+      "area": {"kind": "state_rural", "state": "Bihar", "names": [], "pin_prefixes": [], "pin_ranges": []},
+      "channels": [
+        {"kind": "phone", "value": "18001231121", "label": "Toll-free"}
+      ],
+      "sources": ["https://g.indiacustomercare.com/bihar-har-ghar-nal-ka-jal-complaint-guide"],
+      "source_kind": "secondary",
+      "verified": false
+    }
+  ]
+}
